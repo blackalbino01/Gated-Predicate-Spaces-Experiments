@@ -10,10 +10,12 @@ act touched.
 The adapter now floors capacity at the queue already accepted. Breach rate: 0 of 240 runs.
 
 What the fix does not address, and what these tests keep visible: no condition constrains the
-world moving the parameters of an invariant between ticks. `analysis.invariant_terms` still
-reports environment-mutable terms in three domains. They are safe only because each invariant
-is one-sided in the direction the environment moves the term, which is a property of the
-models, not of the gate.
+world moving the parameters of an invariant between ticks. The framework now states that as the
+hypothesis of its soundness claim (`gps/stability.py`, Section 3.3 of the paper) and counts the
+two failures separately, so a breach is attributed to the gate or to the frame rather than to
+both. `analysis.invariant_terms` still reports environment-mutable terms in three domains; they
+are safe only because each invariant is one-sided in the direction the environment moves the
+term, which is a property of the models, not of the gate.
 """
 
 from __future__ import annotations
@@ -42,6 +44,12 @@ def test_capacity_never_falls_below_the_standing_queue():
     for t in range(120):
         ev = adapter.observe(t)
         assert ev.values["capacity"] >= ev.values["queue"], f"tick {t}"
+
+
+def test_the_framework_counts_the_frame_it_assumes():
+    report = SchemaLoop(SchedulerAdapter(seed=8)).run(ticks=120)
+    assert report.frame_moves > 0, "the instrument must see capacity being re-drawn"
+    assert report.frame_moves_into_violation == 0, "no move may carry a standing state out of M"
 
 
 def test_the_screen_still_names_every_mutable_invariant_term():
