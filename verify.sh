@@ -69,6 +69,21 @@ check "errno audit: constants audited" 133 \
 check "errno audit: unexplained disagreements" 0 \
     "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
 
+echo "== paper figures =="
+# verify_paper.py reads the .tex and compares every printed figure with the code, including
+# the routing table. --quick skips the 640-run ablation; VERIFY_FULL=1 runs all of it.
+if [ -f "$FRAMEWORK/benchmarks/verify_paper.py" ]; then
+    if [ "${VERIFY_FULL:-0}" = "1" ]; then vp_args=""; else vp_args="--quick"; fi
+    if (cd "$FRAMEWORK" && PYTHONPATH=. python3 benchmarks/verify_paper.py $vp_args \
+            > /tmp/verify_paper.log 2>&1); then
+        printf '  %-38s %s\n' "figures reproduce" "yes"
+    else
+        printf '  %-38s %s\n' "figures reproduce" "NO"
+        grep -E "MISMATCH|no longer match" /tmp/verify_paper.log | head -5
+        failures=$((failures + 1))
+    fi
+fi
+
 echo "== paper =="
 tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
