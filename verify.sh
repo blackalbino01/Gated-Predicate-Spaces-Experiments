@@ -119,6 +119,16 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     pages=$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
             | tr -cd '\f' | wc -c)
     check "pages" 7 "$pages"
+version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
+    | head -1 | grep -oE '[0-9]+\.[0-9]+')
+check "paper: version" 3.6 "$version"
+check "readme: framework" "$version" \
+    "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
+check "readme: experiments" "$version" \
+    "$(grep -oE 'v[0-9]+\.[0-9]+' "$(pwd)/README.md" | head -1 | tr -d 'v')"
+check "pdf: header" "$version" \
+    "$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
+        | grep -oE 'v[0-9]+\.[0-9]+' | head -1 | tr -d 'v')"
 fi
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
     check "overfull boxes" 0 \
