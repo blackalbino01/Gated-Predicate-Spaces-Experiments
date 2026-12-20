@@ -76,6 +76,10 @@ check "frame shift: epoch attributed" 161 "$(echo "$fs" | grep 'shifts attribute
 check "frame shift: errors attributed" 179 "$(echo "$fs" | grep 'errors attributed' | count_of 'digest [0-9]+')"
 check "frame shift: window misattributed" 148 "$(echo "$fs" | count_of 'misattributes [0-9]+')"
 check "frame shift: digest collisions" 3 "$(echo "$fs" | count_of 'last commit\): [0-9]+')"
+check "frame shift: scheduler epoch" 367 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'epoch [0-9]+')"
+check "frame shift: scheduler digest" 225 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'digest [0-9]+')"
+check "frame shift: agent moves min" 37 "$(echo "$fs" | count_of 'seed: [0-9]+')"
+check "frame shift: agent moves max" 65 "$(echo "$fs" | count_of 'to [0-9]+')"
 
 echo "== tool loop =="
 tl=$(python3 benchmarks/tool_loop.py 2>&1)
@@ -84,12 +88,15 @@ check "tool loop: gated violations" 0 "$(echo "$tl" | grep 'violations: baseline
 check "tool loop: calls baseline" 644 "$(echo "$tl" | grep 'calls made' | count_of 'baseline [0-9]+')"
 check "tool loop: calls gated" 240 "$(echo "$tl" | grep 'calls made' | count_of 'gated [0-9]+')"
 check "tool loop: model gaps" 12 "$(echo "$tl" | count_of 'refused\): [0-9]+')"
+check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | count_of 'epsilon <= [0-9]+')"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
 check "http: failure codes classified" 40 "$(echo "$http_out" | count_of 'vocabulary: [0-9]+')"
 check "http: unclassified" 0 "$(echo "$http_out" | grep -E '^  residue' | count_of '[0-9]+')"
 check "http: adjudicated" 9 "$(echo "$http_out" | count_of 'adjudicated +[0-9]+')"
+check "http: conditions" 23 "$(echo "$http_out" | count_of 'conditions +[0-9]+')"
+check "http: exclusions" 17 "$(echo "$http_out" | count_of 'exclusions +[0-9]+')"
 
 echo "== paper figures =="
 # verify_paper.py reads the .tex and compares every printed figure with the code, including

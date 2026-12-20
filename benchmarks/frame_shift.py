@@ -232,6 +232,39 @@ def _finish(totals: dict[str, int]) -> dict[str, float]:
     }
 
 
+class _DigestClock:
+    """The old fingerprint: return the digest itself, so the loop compares digests.
+
+    ``SchemaLoop`` compares the value its clock returns at the commit with the value it
+    returns at the audit. Returning a digest therefore reproduces the previous behaviour
+    exactly, with the loop unchanged, which is what makes the two counts comparable.
+    """
+
+    def observe(self, parameters) -> FrameDigest:
+        return digest(parameters)
+
+
+def adapters(ticks: int = 120, seeds: tuple[int, ...] = (1, 2, 3, 4, 5)) -> dict[str, list[int]]:
+    """The instrument on the framework's own domains, under both fingerprints."""
+    from gps.adapters import base as base_module
+    from gps.adapters.base import SchemaLoop
+    from gps.adapters.scheduler import SchedulerAdapter
+    from gps.adapters.tool_agent import ToolAgentAdapter
+
+    real = base_module.FrameClock
+    out: dict[str, list[int]] = {}
+    try:
+        for name, make in (("scheduler", SchedulerAdapter), ("tool_agent", ToolAgentAdapter)):
+            for label, clock in (("epoch", real), ("digest", _DigestClock)):
+                base_module.FrameClock = clock
+                out[f"{name}.{label}"] = [
+                    SchemaLoop(make(seed)).run(ticks=ticks).frame_moves for seed in seeds
+                ]
+    finally:
+        base_module.FrameClock = real
+    return out
+
+
 def report() -> str:
     results = run()
     lines = [
@@ -259,6 +292,17 @@ def report() -> str:
         f"  window rule misattributes {window['fp']:.0f} errors as shifts",
         f"  digest collisions (frame returned to a value it held at the last commit): "
         f"{digest['fn']:.0f}",
+    ]
+    moves = adapters()
+    sched_e, sched_d = sum(moves["scheduler.epoch"]), sum(moves["scheduler.digest"])
+    agent_e = moves["tool_agent.epoch"]
+    lines += [
+        "",
+        "  On the framework's own adapters, five seeds at 120 ticks:",
+        f"    scheduler   epoch {sched_e} moves, digest {sched_d} moves "
+        f"(missed {sched_e - sched_d})",
+        f"    tool_agent  epoch {sum(agent_e)} moves, digest {sum(moves['tool_agent.digest'])} moves",
+        f"    agent per seed: {min(agent_e)} to {max(agent_e)}",
     ]
     return "\n".join(lines)
 
