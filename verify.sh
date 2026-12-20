@@ -35,7 +35,7 @@ count_of() {
 
 echo "== framework =="
 framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-check "tests passed" 208 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+check "tests passed" 209 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== experiments =="
