@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# One command: every suite, every benchmark, and the numbers the paper reports.
+#
+# A reader who wants to check the paper against the code runs this. It fails if a count
+# moves, so a stale claim is a failing check rather than a sentence nobody re-read.
+#
+# Layout: this repository and gated-predicate-spaces checked out side by side, as the
+# benchmarks already assume. z3-solver must satisfy >=4.12,<5.
+#
+#   ./verify.sh
+#
+# Nothing here reaches the network, reads a clock for a decision, or starts a thread.
+
+cd "$(dirname "$0")" || exit 1
+FRAMEWORK=../gated-predicate-spaces
+failures=0
+
+check() {
+    name=$1
+    expected=$2
+    actual=$3
+    if [ "$actual" = "$expected" ]; then
+        printf '  %-38s %s\n' "$name" "$actual"
+    else
+        printf '  %-38s %s   EXPECTED %s\n' "$name" "$actual" "$expected"
+        failures=$((failures + 1))
+    fi
+}
+
+count_of() {
+    local found
+    found=$(grep -oE "$1" | grep -oE '[0-9]+' | head -1)
+    echo "${found:-0}"
+}
+
+echo "== framework =="
+framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
+check "tests passed" 206 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
+
+echo "== experiments =="
+experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
+check "tests passed" 198 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
+
+echo "== benchmarks =="
+hunt=$(python3 benchmarks/false_positive_hunt.py 2>&1)
+check "false positives: probes" 1050 "$(echo "$hunt" | count_of '[0-9]+ boundary probes')"
+check "false positives: disagreements" 0 "$(echo "$hunt" | count_of '[0-9]+ disagreements')"
+check "false positives: controls caught" 518 "$(echo "$hunt" | count_of '[0-9]+ planted divergences')"
+
+refinement=$(python3 benchmarks/sqlite_refinement.py 2>&1)
+check "refinement: migrations" 5 "$(echo "$refinement" | count_of '[0-9]+ migrations')"
+check "refinement: failures" 0 "$(echo "$refinement" | count_of '[0-9]+ preregistration failures')"
+
+witnesses=$(python3 benchmarks/errno_witnesses.py 2>&1)
+check "errno: constants witnessed" 61 "$(echo "$witnesses" | count_of '[0-9]+ of [0-9]+ constants')"
+check "errno: conditions without a witness" 0 \
+    "$(echo "$witnesses" | grep -c 'conditions with no witness')"
+check "errno: not reproducible" 0 "$(echo "$witnesses" | grep -c 'not reproducible here')"
+
+audit=$(python3 -m analysis.errno_causes 2>&1)
+check "errno audit: constants audited" 133 \
+    "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
+check "errno audit: unexplained disagreements" 0 \
+    "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
+
+echo "== paper =="
+tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
+if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
+    pages=$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
+            | tr -cd '\f' | wc -c)
+    check "pages" 12 "$pages"
+fi
+if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
+    check "overfull boxes" 0 \
+        "$(grep -c '^Overfull' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log")"
+fi
+
+echo
+if [ "$failures" -eq 0 ]; then
+    echo "all counts match the paper"
+else
+    echo "$failures count(s) moved; the paper or the code is stale"
+fi
+exit "$failures"

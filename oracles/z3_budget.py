@@ -34,7 +34,8 @@ def easy(n: int) -> list[z3.BoolRef]:
     return [z3.Implies(v[i], v[i + 1]) for i in range(n - 1)]
 
 
-_previous_count: int | None = None
+# No global baseline: it made every measurement depend on what had run before it. See
+# `measure` for why the baseline is taken inside each call instead.
 
 
 def probe(constraints: list[z3.BoolRef], rlimit: int) -> tuple[str, int]:
@@ -60,16 +61,18 @@ def probe(constraints: list[z3.BoolRef], rlimit: int) -> tuple[str, int]:
 
 
 def measure(constraints: list[z3.BoolRef], rlimit: int) -> tuple[str, int]:
-    """Run one probe and return (verdict, units that probe alone spent)."""
-    global _previous_count
-    if _previous_count is None:
-        # Anything may have run before us, including the gate's own solvers, so the
-        # baseline has to come from the live counter rather than from zero.
-        _previous_count = probe([], 1)[1]
+    """Run one probe and return (verdict, units that probe alone spent).
+
+    The baseline is taken from a live empty solve inside this call, not from a global. A
+    global baseline looks equivalent and is not: any solver that runs between two calls --
+    a direct `probe`, or the gate's own solvers -- is charged to the next measurement. With
+    a global, a probe measured after two interleaved solves reported 135,399 units, three
+    times its cost, and the recorded claim that costs are identical across histories held
+    only for histories that contained nothing else.
+    """
+    baseline = probe([], 1)[1]
     verdict, cumulative = probe(constraints, rlimit)
-    spent = cumulative - _previous_count
-    _previous_count = cumulative
-    return verdict, spent
+    return verdict, cumulative - baseline
 
 
 class BudgetAdapter(DomainAdapter):
