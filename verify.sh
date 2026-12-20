@@ -80,6 +80,18 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
     check "overfull boxes" 0 \
         "$(grep -c '^Overfull' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log")"
 fi
+if [ -f "$tex" ]; then
+    # A hardcoded "Section 4" rots when a section is inserted; a \ref cannot.
+    check "paper: literal section refs" 0 "$(grep -cE 'Section[~ ][0-9]' "$tex")"
+    check "paper: dangling refs" 0 "$(python3 - "$tex" <<'PYEOF'
+import re, sys
+text = open(sys.argv[1]).read()
+labels = set(re.findall(r"\\label\{([^}]+)\}", text))
+refs = re.findall(r"\\(?:ref|eqref)\{([^}]+)\}", text)
+print(len([r for r in refs if r not in labels]))
+PYEOF
+)"
+fi
 
 echo
 if [ "$failures" -eq 0 ]; then
