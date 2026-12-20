@@ -40,7 +40,7 @@ check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || ec
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
-check "tests passed" 214 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+check "tests passed" 223 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -68,6 +68,14 @@ check "errno audit: constants audited" 133 \
     "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
 check "errno audit: unexplained disagreements" 0 \
     "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
+
+echo "== tool loop =="
+tl=$(python3 benchmarks/tool_loop.py 2>&1)
+check "tool loop: baseline violations" 26 "$(echo "$tl" | grep 'violations: baseline' | count_of 'baseline [0-9]+')"
+check "tool loop: gated violations" 0 "$(echo "$tl" | grep 'violations: baseline' | count_of 'gated [0-9]+')"
+check "tool loop: calls baseline" 644 "$(echo "$tl" | grep 'calls made' | count_of 'baseline [0-9]+')"
+check "tool loop: calls gated" 240 "$(echo "$tl" | grep 'calls made' | count_of 'gated [0-9]+')"
+check "tool loop: model gaps" 12 "$(echo "$tl" | count_of 'refused\): [0-9]+')"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
