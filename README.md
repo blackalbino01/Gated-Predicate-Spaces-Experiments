@@ -20,7 +20,7 @@ and skip without it, saying so.
 |---|---|
 | `oracles/` | systems that already decide, used as authorities: the kernel's permission check (`C3`), GNU make's staleness rule (`C1`), `RLIMIT_FSIZE` (capacity), `sqlite3` (an independent decision procedure), z3's resource limit (`C4`) |
 | `analysis/` | the errno map (133 constants into eight buckets: five conditions, three exclusions), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
-| `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder and rate studies |
+| `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder, rate and second-vocabulary studies |
 | `tests/` | 198 tests over all of the above |
 | `examples/` | `observe_capacity.py`, the observation example |
 | `verify.sh` | one command that re-derives every number the paper states |
@@ -38,6 +38,7 @@ and skip without it, saying so.
 | The ladder order is a choice, not a derivation | coordinate ascent on train seeds 1--3, then held-out seeds 6--10 at 120 and 240 ticks | `benchmarks/ladder_search.py` | order holds on unseen seeds; the gain is price per act |
 | No breach over seeds and horizons | horizon sweeps across the four constructed domains | `benchmarks/horizon_sweep.py` | see the paper's Table |
 | Each model's boundary is stated with a case, not sampled | one case per oracle where the model and the system disagree, in each direction | `benchmarks/model_gap.py` | 3 of 3 disagree; no case has both admitting |
+| The partition is not an artifact of errno | a second, independent failure vocabulary: the 40 failure codes of `http.HTTPStatus`, classified by the same eight buckets, with the falsifier written before the mapping | `benchmarks/vocabulary_http.py` | 0 residue; 23 conditions, 17 exclusions; 9 codes where a second bucket also fits |
 | The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
 
 The witness count is a limit of the platform, not of the method. Constants such as

@@ -40,7 +40,7 @@ check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || ec
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
-check "tests passed" 206 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+check "tests passed" 214 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -68,6 +68,12 @@ check "errno audit: constants audited" 133 \
     "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
 check "errno audit: unexplained disagreements" 0 \
     "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
+
+echo "== second vocabulary =="
+http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
+check "http: failure codes classified" 40 "$(echo "$http_out" | count_of 'vocabulary: [0-9]+')"
+check "http: unclassified" 0 "$(echo "$http_out" | grep -E '^  residue' | count_of '[0-9]+')"
+check "http: adjudicated" 9 "$(echo "$http_out" | count_of 'adjudicated +[0-9]+')"
 
 echo "== paper figures =="
 # verify_paper.py reads the .tex and compares every printed figure with the code, including
