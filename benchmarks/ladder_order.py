@@ -77,6 +77,33 @@ def run(perm: tuple[str, ...], ticks: int, seed: int) -> dict:
     }
 
 
+CONDITIONS = sorted(PUBLISHED)
+PAIRS = list(itertools.combinations(CONDITIONS, 2))
+
+
+def relations(order: str) -> dict[tuple[str, str], bool]:
+    seq = order.split(">")
+    return {(a, b): seq.index(a) < seq.index(b) for a, b in PAIRS}
+
+
+def determining_relations(rows: list[dict]) -> list[tuple[str, str]]:
+    """Smallest set of pairwise relations that fixes the commit total.
+
+    A relation here is "X is ahead of Y" for one pair. If grouping the 120 orders by a set of
+    relations leaves the commit total constant inside every group, nothing outside that set
+    moves the outcome, and the set is the whole of what the ladder's order controls.
+    """
+    for size in range(1, len(PAIRS) + 1):
+        for combo in itertools.combinations(PAIRS, size):
+            groups: dict[tuple, set[int]] = {}
+            for row in rows:
+                key = tuple(relations(row["order"])[pair] for pair in combo)
+                groups.setdefault(key, set()).add(row["total_commits"])
+            if all(len(totals) == 1 for totals in groups.values()):
+                return list(combo)
+    return PAIRS
+
+
 def signature(row: dict) -> tuple:
     return (tuple(sorted(row["commits"].items())), row["refusals"], row["violations"])
 
@@ -143,6 +170,17 @@ def main() -> int:
         total, refusals, violations = sig[0][0][1] * 0 or sum(dict(sig[0]).values()), sig[1], sig[2]
         print(f"  {len(members):>3} orders  commits={total:>5}  refusals={refusals:>4}  "
               f"violations={violations}  e.g. {members[0]['order']}")
+
+    rels = determining_relations(rows)
+    print(f"\nrelations that fix the commit total   {len(rels)} of {len(PAIRS)}: "
+          + ", ".join(f"{a}<{b}" for a, b in rels))
+    by_relation: dict[tuple, list[int]] = {}
+    for row in rows:
+        rel = relations(row["order"])
+        by_relation.setdefault(tuple(rel[pair] for pair in rels), []).append(row["total_commits"])
+    for key, totals in sorted(by_relation.items()):
+        label = "  ".join(f"{a}<{b}={str(v):5}" for (a, b), v in zip(rels, key))
+        print(f"  {len(totals):>3} orders  commits={min(totals):>5}  {label}")
 
     if args.json:
         args.json.write_text(json.dumps({"ticks": args.ticks, "seed": args.seed,

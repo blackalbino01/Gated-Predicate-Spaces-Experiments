@@ -68,6 +68,17 @@ check "errno: conditions with no witness" 0 \
         | grep -oE '[0-9]+')"
 check "errno: not reproducible" 0 "$(echo "$witnesses" | grep -c 'not reproducible here')"
 
+ladder=$(python3 benchmarks/ladder_order.py --ticks 120 --seed 7 2>&1)
+check "ladder: distinct outcomes" 2 "$(echo "$ladder" | count_of 'distinct outcomes +[0-9]+')"
+check "ladder: violations" 0 \
+    "$(echo "$ladder" | grep -oE 'violations across orders +[0-9]+' | grep -oE '[0-9]+')"
+check "ladder: published commits" 222 \
+    "$(echo "$ladder" | grep -A 1 'published order' | tail -1 | grep -oE '[0-9]+')"
+check "ladder: best commits" 226 \
+    "$(echo "$ladder" | grep -oE '\([0-9]+ commits\)' | grep -oE '[0-9]+' | head -1)"
+check "ladder: fixing relations" 2 \
+    "$(echo "$ladder" | count_of 'relations that fix the commit total +[0-9]+')"
+
 audit=$(python3 -m analysis.errno_causes 2>&1)
 check "errno audit: constants audited" 133 \
     "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
@@ -123,10 +134,10 @@ tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     pages=$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
             | tr -cd '\f' | wc -c)
-    check "pages" 7 "$pages"
+    check "pages" 8 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.7 "$version"
+check "paper: version" 3.8 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
