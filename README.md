@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.4).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.6).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -21,7 +21,7 @@ and skip without it, saying so.
 | `oracles/` | systems that already decide, used as authorities: the kernel's permission check (`C3`), GNU make's staleness rule (`C1`), `RLIMIT_FSIZE` (capacity), `sqlite3` (an independent decision procedure), z3's resource limit (`C4`) |
 | `analysis/` | the errno map (133 constants into eight buckets: five conditions, three exclusions), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
 | `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder, rate and second-vocabulary studies |
-| `tests/` | 198 tests over all of the above |
+| `tests/` | 232 tests over all of the above |
 | `examples/` | `observe_capacity.py`, the observation example |
 | `verify.sh` | one command that re-derives every number the paper states |
 
@@ -73,7 +73,7 @@ page count and overfull-box count when `pdflatex` and `pdftotext` are present.
 Individually:
 
 ```bash
-python -m pytest -q                       # 198 tests, ~26 s
+python -m pytest -q                       # 232 tests, ~26 s
 python benchmarks/false_positive_hunt.py  # 1050 probes, 0 disagreements
 python benchmarks/sqlite_refinement.py    # 5 migrations
 python benchmarks/errno_witnesses.py      # 61 of 133, by scenario
@@ -113,5 +113,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.4). Framework repository:
+Bounded Systems*, December 2026 (v3.6). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.
