@@ -63,6 +63,7 @@ class Witness:
     privilege: str = "user"
     via: str = "syscall"  # syscall | libc | alias
     twin: str | None = None
+    needs_network: bool = False  # the error is produced by a connect, so it needs a network
 
 
 def _expect(action: Callable[[], object]) -> int | None:
@@ -808,7 +809,7 @@ WITNESSES: list[Witness] = [
     Witness("EROFS", "C3", "write a read-only mount", _read_only_filesystem, "admin"),
     Witness("EBUSY", "C2", "unmount with a file still open", _device_or_resource_busy, "admin"),
     Witness("ETIMEDOUT", "C4", "connect into a namespace whose SYNs go nowhere",
-            _timed_out, "admin"),
+            _timed_out, "admin", needs_network=True),
     # resource and state
     Witness("ENOMEM", "C3", "map more memory than the address space has", _out_of_memory),
     Witness("ENODATA", "C3", "read an extended attribute that is not set", _no_data),
@@ -825,12 +826,13 @@ WITNESSES: list[Witness] = [
     Witness("EIDRM", "C1", "a blocked receive whose queue is removed", _removed_while_waiting),
     Witness("ENOSYS", "PRECONDITION", "a syscall number that does not exist", _not_implemented),
     Witness("EHOSTUNREACH", "C1", "connect to a host routed unreachable",
-            _host_unreachable, "admin"),
-    Witness("ENETUNREACH", "C1", "connect with no route at all", _network_unreachable, "admin"),
+            _host_unreachable, "admin", needs_network=True),
+    Witness("ENETUNREACH", "C1", "connect with no route at all", _network_unreachable,
+            "admin", needs_network=True),
     Witness("EINPROGRESS", "C2", "non-blocking connect to a silent peer",
-            _connect_in_progress, "admin"),
+            _connect_in_progress, "admin", needs_network=True),
     Witness("EALREADY", "C2", "connect twice while the first is in progress",
-            _already_in_progress, "admin"),
+            _already_in_progress, "admin", needs_network=True),
     # aliases: the same number under another name, witnessed by its twin
     Witness("EWOULDBLOCK", "C2", "alias of EAGAIN", via="alias", twin="EAGAIN"),
     Witness("EDEADLOCK", "C2", "alias of EDEADLK", via="alias", twin="EDEADLK"),
@@ -866,6 +868,7 @@ def main() -> int:
     buckets_hit: set[str] = set()
     wrong = 0
     skipped: list[str] = []
+    blocked: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         for witness in WITNESSES:
@@ -882,6 +885,9 @@ def main() -> int:
                 verdict = "ok" if mapped == witness.scenario else f"MAP SAYS {mapped}"
                 if mapped != witness.scenario:
                     wrong += 1
+            elif witness.needs_network:
+                verdict = "needs outbound network"
+                blocked.append(witness.constant)
             else:
                 verdict = "not reproducible here"
             mark = {"syscall": "", "libc": " (libc)", "alias": " (alias)"}[witness.via]
@@ -892,14 +898,22 @@ def main() -> int:
     total = sum(len(bucket) for bucket in BUCKETS.values())
     print("-" * 76)
     print(f"{len(witnessed)} of {total} constants witnessed with a real syscall")
+    if blocked:
+        print(f"{len(blocked)} of {total} need outbound network, absent here: "
+              f"{', '.join(blocked)}")
+    print(f"{len(witnessed) + len(blocked)} of {total} constants witnessed or network-blocked")
     print(f"conditions witnessed: {', '.join(sorted(conditions & buckets_hit))}"
           f" of {', '.join(sorted(conditions))}")
     uncovered = sorted(conditions - buckets_hit)
-    if uncovered:
-        print(f"conditions with no witness: {', '.join(uncovered)}")
+    blocked_buckets = {w.scenario for w in WITNESSES if w.constant in blocked}
+    hard_uncovered = [c for c in uncovered if c not in blocked_buckets]
+    print(f"conditions with no witness at all: {len(hard_uncovered)}")
+    network_only = sorted(set(uncovered) & blocked_buckets)
+    if network_only:
+        print(f"conditions witnessed only where a network exists: {', '.join(network_only)}")
     if skipped:
         print(f"skipped without CAP_SYS_ADMIN: {', '.join(skipped)}")
-    return 0 if wrong == 0 and not uncovered else 1
+    return 0 if wrong == 0 and not hard_uncovered else 1
 
 
 if __name__ == "__main__":

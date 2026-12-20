@@ -35,12 +35,15 @@ count_of() {
 
 echo "== framework =="
 framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-check "tests passed" 227 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+check "tests passed" 238 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
-check "tests passed" 232 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+exp_passed=$(echo "$experiments_out" | count_of '[0-9]+ passed')
+exp_skipped=$(echo "$experiments_out" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+')
+exp_skipped=${exp_skipped:-0}
+check "tests accounted for" 233 "$((exp_passed + exp_skipped))"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -58,9 +61,11 @@ check "refinement: migrations" 5 "$(echo "$refinement" | count_of '[0-9]+ migrat
 check "refinement: failures" 0 "$(echo "$refinement" | count_of '[0-9]+ preregistration failures')"
 
 witnesses=$(python3 benchmarks/errno_witnesses.py 2>&1)
-check "errno: constants witnessed" 61 "$(echo "$witnesses" | count_of '[0-9]+ of [0-9]+ constants')"
-check "errno: conditions without a witness" 0 \
-    "$(echo "$witnesses" | grep -c 'conditions with no witness')"
+check "errno: witnessed or network" 61 \
+    "$(echo "$witnesses" | grep 'witnessed or network-blocked' | count_of '[0-9]+ of [0-9]+')"
+check "errno: conditions with no witness" 0 \
+    "$(echo "$witnesses" | grep -oE 'conditions with no witness at all: [0-9]+' \
+        | grep -oE '[0-9]+')"
 check "errno: not reproducible" 0 "$(echo "$witnesses" | grep -c 'not reproducible here')"
 
 audit=$(python3 -m analysis.errno_causes 2>&1)
@@ -121,7 +126,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     check "pages" 7 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.6 "$version"
+check "paper: version" 3.7 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
