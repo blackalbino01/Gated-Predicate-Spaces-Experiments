@@ -43,12 +43,6 @@ def obtained() -> dict[str, int | str | None]:
                 results[witness.constant] = "skipped"
                 continue
             value = run_witness(witness, base)
-            if value is None and witness.privilege == "admin":
-                # The environment would not produce it: a namespace, a remount. The user
-                # tier stays strict, and verify.sh asserts the aggregate count, so an
-                # admin witness that silently broke is still caught.
-                results[witness.constant] = "skipped"
-                continue
             results[witness.constant] = value
             if value == getattr(errno, witness.constant, None):
                 witnessed.add(witness.constant)
@@ -62,7 +56,7 @@ def obtained() -> dict[str, int | str | None]:
 def test_the_constant_is_reproduced_and_bucketed_as_the_scenario_says(witness, obtained):
     value = obtained[witness.constant]
     if value == "skipped":
-        pytest.skip("the environment would not produce this witness")
+        pytest.skip("needs CAP_SYS_ADMIN")
     assert value == getattr(errno, witness.constant), f"{witness.constant} -> {value}"
     assert LOOKUP[witness.constant] == witness.scenario
 
