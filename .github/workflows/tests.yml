@@ -20,6 +20,10 @@ jobs:
         with:
           repository: blackalbino01/Gated-Predicate-Spaces
           path: gated-predicate-spaces
+          # The framework is a separate repository. While it is private the default token
+          # cannot read it, so a FRAMEWORK_TOKEN secret with read access is used when it
+          # exists. Once both repositories are public the default token is enough.
+          token: ${{ secrets.FRAMEWORK_TOKEN || github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
