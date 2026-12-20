@@ -37,6 +37,7 @@ and skip without it, saying so.
 | Every constant is audited | the kernel's one-line cause for each constant, checked against its bucket; the capacity family must match the kernel's wording | `analysis/errno_causes.py` | 133 of 133 audited; 0 unexplained disagreements, 2 adjudicated |
 | The ladder order is a choice, not a derivation | coordinate ascent on train seeds 1--3, then held-out seeds 6--10 at 120 and 240 ticks | `benchmarks/ladder_search.py` | order holds on unseen seeds; the gain is price per act |
 | No breach over seeds and horizons | horizon sweeps across the four constructed domains | `benchmarks/horizon_sweep.py` | see the paper's Table |
+| Each model's boundary is stated with a case, not sampled | one case per oracle where the model and the system disagree, in each direction | `benchmarks/model_gap.py` | 3 of 3 disagree; no case has both admitting |
 | The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
 
 The witness count is a limit of the platform, not of the method. Constants such as
@@ -74,6 +75,7 @@ python benchmarks/false_positive_hunt.py  # 1050 probes, 0 disagreements
 python benchmarks/sqlite_refinement.py    # 5 migrations
 python benchmarks/errno_witnesses.py      # 61 of 133, by scenario
 python -m analysis.errno_causes           # 133 of 133 audited, per constant
+python benchmarks/model_gap.py            # where model and system disagree
 python benchmarks/ladder_search.py        # the throughput order
 python benchmarks/horizon_sweep.py
 python benchmarks/real_rate.py
@@ -97,6 +99,9 @@ remount a filesystem. Without it they skip, and the suite reports which.
   might decide differently.
 - **The ladder result is one metric.** Throughput, climbed on seeds 1--3 and tested on 6--10.
   The ordering is measured under that metric; a different price metric was not swept.
+- **The gap cases are three, not a survey.** Each oracle has at least one case where the
+  model and the system disagree; the cases are found, not enumerated. The probe sweeps stay
+  inside these boundaries, which is why they report zero.
 - **Refinement is tested on one schema.** Five migrations on sqlite. It is a real schema and
   a real engine, not a survey.
 

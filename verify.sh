@@ -40,7 +40,7 @@ check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || ec
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
-check "tests passed" 198 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+check "tests passed" 206 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
