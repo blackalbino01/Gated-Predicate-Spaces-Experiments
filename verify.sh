@@ -49,6 +49,10 @@ check "false positives: probes" 1050 "$(echo "$hunt" | count_of '[0-9]+ boundary
 check "false positives: disagreements" 0 "$(echo "$hunt" | count_of '[0-9]+ disagreements')"
 check "false positives: controls caught" 518 "$(echo "$hunt" | count_of '[0-9]+ planted divergences')"
 
+gap=$(python3 benchmarks/model_gap.py 2>&1)
+check "model gap: disagreements" 3 "$(echo "$gap" | count_of '[0-9]+ of [0-9]+ cases disagree')"
+check "model gap: both admitting" 0 "$(echo "$gap" | count_of '[0-9]+ cases with both admitting')"
+
 refinement=$(python3 benchmarks/sqlite_refinement.py 2>&1)
 check "refinement: migrations" 5 "$(echo "$refinement" | count_of '[0-9]+ migrations')"
 check "refinement: failures" 0 "$(echo "$refinement" | count_of '[0-9]+ preregistration failures')"

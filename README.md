@@ -110,5 +110,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.0). Framework repository:
+Bounded Systems*, December 2026 (v3.1). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.

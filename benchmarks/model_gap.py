@@ -196,8 +196,10 @@ def main() -> int:
     print(report())
     results = run_all()
     disagree = sum(1 for _, model, system in results if model != system)
+    both = sum(1 for _, model, system in results if model == ADMIT and system == ADMIT)
     print("-" * 104)
     print(f"{disagree} of {len(results)} cases disagree between model and system")
+    print(f"{both} cases with both admitting")
     return 0 if disagree else 1
 
 
