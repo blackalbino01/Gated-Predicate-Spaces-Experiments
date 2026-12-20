@@ -1,0 +1,109 @@
+# gps-experiments
+
+Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.0).
+
+The framework repository holds the mechanism. This one holds the oracles it is tested
+against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
+It is separate so that the framework does not pin facts it does not depend on: a change to
+an oracle cannot alter the reference implementation.
+
+Python 3.11+, `z3-solver` (>=4.12,<5), `pydantic`, `pytest`, standard library. No network at
+runtime, no ambient clock, no threads, no model calls. Eight witnesses need `CAP_SYS_ADMIN`
+and skip without it, saying so.
+
+---
+
+## 1. What is here
+
+| directory | contents |
+|---|---|
+| `oracles/` | systems that already decide, used as authorities: the kernel's permission check (`C3`), GNU make's staleness rule (`C1`), `RLIMIT_FSIZE` (capacity), `sqlite3` (an independent decision procedure), z3's resource limit (`C4`) |
+| `analysis/` | the errno map (133 constants into seven buckets), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
+| `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder and rate studies |
+| `tests/` | 198 tests over all of the above |
+| `examples/` | `observe_capacity.py`, the observation example |
+| `verify.sh` | one command that re-derives every number the paper states |
+
+---
+
+## 2. Claims and evidence
+
+| claim | how it is checked | artifact | result |
+|---|---|---|---|
+| The gate admits nothing the system rejects | 1,050 boundary probes across four oracles, plus a positive control of planted divergences | `benchmarks/false_positive_hunt.py` | 0 disagreements; 518 controls detected |
+| Refinement (iii) widens admission on a real schema | five migrations applied to sqlite, each pre-registered as refinement, widening or shape change | `benchmarks/sqlite_refinement.py` | 5 of 5 agree on every grid row |
+| Each bucket's reading is witnessed | a scenario per constant, run, and compared against the bucket the map assigns | `benchmarks/errno_witnesses.py` | 61 of 133; every condition covered |
+| Every constant is audited | the kernel's one-line cause for each constant, checked against its bucket; the capacity family must match the kernel's wording | `analysis/errno_causes.py` | 133 of 133 audited; 0 unexplained disagreements, 2 adjudicated |
+| The ladder order is a choice, not a derivation | coordinate ascent on train seeds 1--3, then held-out seeds 6--10 at 120 and 240 ticks | `benchmarks/ladder_search.py` | order holds on unseen seeds; the gain is price per act |
+| No breach over seeds and horizons | horizon sweeps across the four constructed domains | `benchmarks/horizon_sweep.py` | see the paper's Table |
+| The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
+
+The witness count is a limit of the platform, not of the method. Constants such as
+`ENOSTR`, `ESTALE` and `EXFULL` are not producible on Linux by any scenario, and the paper
+names them rather than inventing witnesses. The audit exists so that no constant is left
+unexamined when it cannot be left unexamined by running.
+
+---
+
+## 3. Reproduce
+
+The two repositories are expected side by side. `conftest.py` finds `gps` in
+`../gated-predicate-spaces` when it is not installed:
+
+```
+workspace/
+  gated-predicate-spaces/
+  gps-experiments/
+```
+
+```bash
+pip install -e ../gated-predicate-spaces -e .   # z3, pydantic and pytest come with it
+./verify.sh                                     # every suite, every benchmark, every number
+```
+
+`verify.sh` exits non-zero when a count moves, so a stale claim fails rather than waiting to
+be noticed. It checks the framework suite, this suite, the four benchmarks, and the paper's
+page count and overfull-box count when `pdflatex` and `pdftotext` are present.
+
+Individually:
+
+```bash
+python -m pytest -q                       # 198 tests, ~26 s
+python benchmarks/false_positive_hunt.py  # 1050 probes, 0 disagreements
+python benchmarks/sqlite_refinement.py    # 5 migrations
+python benchmarks/errno_witnesses.py      # 61 of 133, by scenario
+python -m analysis.errno_causes           # 133 of 133 audited, per constant
+python benchmarks/ladder_search.py        # the throughput order
+python benchmarks/horizon_sweep.py
+python benchmarks/real_rate.py
+```
+
+Some witnesses need `CAP_SYS_ADMIN` (`sudo -n`): the ones that create a network namespace or
+remount a filesystem. Without it they skip, and the suite reports which.
+
+---
+
+## 4. What this does not establish
+
+- **The witness set is a sample of the platform, not of failure.** 61 of 133 constants are
+  produced by running. The other 72 are audited against the kernel's wording, which is
+  reading, not running. The paper states both counts separately.
+- **The audit checks consistency, not uniqueness.** It shows that every constant is
+  classified with a stated reason and that the capacity family matches how the kernel
+  describes it. It does not show that each bucket is the only reading its constants admit.
+- **The choice of oracles is ours.** The systems are not ours — the kernel, make, sqlite and
+  z3 decide for themselves — but selecting them is a judgement, and a system nobody chose
+  might decide differently.
+- **The ladder result is one metric.** Throughput, climbed on seeds 1--3 and tested on 6--10.
+  The ordering is measured under that metric; a different price metric was not swept.
+- **Refinement is tested on one schema.** Five migrations on sqlite. It is a real schema and
+  a real engine, not a survey.
+
+---
+
+## 5. Reference
+
+Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
+Bounded Systems*, December 2026 (v3.0). Framework repository:
+<https://github.com/blackalbino01/Gated-Predicate-Spaces>.
