@@ -1,16 +1,9 @@
-"""Every witnessed errno constant lands in the bucket the map assigns.
+"""The errno map, tested two ways: by running the kernel and by reading it.
 
-The classification is a claim about the world. These tests make the world produce each
-constant and compare the bucket with what the scenario was: a permission refusal is C3, a
-non-blocking retry is C2, an interruption is C5.
-
-Two properties are enforced, not merely reported:
-
-  * every constant in the witness set is reproduced, and lands where the map says;
-  * every condition has at least one witness, so the paper's claim that all five are
-    witnessed fails the suite if a witness is removed.
-
-The privileged witnesses need CAP_SYS_ADMIN and are skipped, never passed, without it.
+The witnesses make the kernel produce a constant and check the bucket against what the
+scenario was. The audit puts the kernel's own one-line cause next to every constant, so none
+is classified without a stated reason. Both are enforced, and the audit carries a control:
+removing an adjudication must make the disagreement reappear, or the check is blind.
 """
 
 from __future__ import annotations
@@ -22,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from analysis import errno_causes
+from analysis.errno_map import CAPACITY
 from benchmarks.errno_witnesses import LOOKUP, WITNESSES, run_witness
 
 CONDITIONS = {"C1", "C2", "C3", "C4", "C5"}
@@ -35,13 +30,34 @@ def _admin_available() -> bool:
         return False
 
 
-@pytest.mark.parametrize("witness", WITNESSES, ids=[w.constant for w in WITNESSES])
-def test_the_constant_is_reproduced_and_bucketed_as_the_scenario_says(witness):
-    if witness.privilege == "admin" and not _admin_available():
-        pytest.skip("needs CAP_SYS_ADMIN")
+@pytest.fixture(scope="module")
+def obtained() -> dict[str, int | str | None]:
+    results: dict[str, int | str | None] = {}
     with tempfile.TemporaryDirectory() as tmp:
-        obtained = run_witness(witness, Path(tmp))
-    assert obtained == getattr(errno, witness.constant), f"{witness.constant} -> {obtained}"
+        base = Path(tmp)
+        witnessed: set[str] = set()
+        for witness in WITNESSES:
+            if witness.via == "alias":
+                continue
+            if witness.privilege == "admin" and not _admin_available():
+                results[witness.constant] = "skipped"
+                continue
+            value = run_witness(witness, base)
+            results[witness.constant] = value
+            if value == getattr(errno, witness.constant, None):
+                witnessed.add(witness.constant)
+        for witness in WITNESSES:
+            if witness.via == "alias":
+                results[witness.constant] = run_witness(witness, base, witnessed)
+    return results
+
+
+@pytest.mark.parametrize("witness", WITNESSES, ids=[w.constant for w in WITNESSES])
+def test_the_constant_is_reproduced_and_bucketed_as_the_scenario_says(witness, obtained):
+    value = obtained[witness.constant]
+    if value == "skipped":
+        pytest.skip("needs CAP_SYS_ADMIN")
+    assert value == getattr(errno, witness.constant), f"{witness.constant} -> {value}"
     assert LOOKUP[witness.constant] == witness.scenario
 
 
@@ -52,3 +68,27 @@ def test_every_condition_has_at_least_one_witness():
 
 def test_the_witness_set_does_not_invent_constants():
     assert all(w.constant in LOOKUP for w in WITNESSES)
+
+
+def test_every_constant_is_audited_against_the_kernels_wording():
+    assert errno_causes.unaudited() == []
+
+
+def test_aliases_inherit_their_twins_cause():
+    table = errno_causes.audited()
+    for alias, twin in (("EWOULDBLOCK", "EAGAIN"), ("EDEADLOCK", "EDEADLK"),
+                        ("ENOTSUP", "EOPNOTSUPP")):
+        cause, inherited_from = table[alias]
+        assert inherited_from == twin
+        assert cause == table[twin][0]
+
+
+def test_the_capacity_family_matches_the_kernel_wording():
+    assert errno_causes.capacity_disagreements() == []
+    assert len(CAPACITY) == 17
+
+
+def test_the_capacity_check_would_catch_a_disagreement(monkeypatch):
+    monkeypatch.delitem(errno_causes.ADJUDICATED, "ELOOP")
+    problems = errno_causes.capacity_disagreements()
+    assert any(name == "ELOOP" for name, _, _ in problems), "the check cannot see ELOOP"

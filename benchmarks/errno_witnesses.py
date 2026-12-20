@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import errno
+import fcntl
 import os
 import shutil
 import signal
@@ -58,8 +59,10 @@ class Witness:
     constant: str
     scenario: str
     describe: str
-    run: Callable[[Path], int | None]
+    run: Callable[[Path], int | None] | None = None
     privilege: str = "user"
+    via: str = "syscall"  # syscall | libc | alias
+    twin: str | None = None
 
 
 def _expect(action: Callable[[], object]) -> int | None:
@@ -431,6 +434,167 @@ def _not_executable_format(tmp: Path) -> int | None:
     return int(out) if out.isdigit() else None
 
 
+# ----------------------------------------------------------------- resource and state (C3)
+def _out_of_memory(tmp: Path) -> int | None:
+    del tmp
+    import mmap
+
+    return _expect(lambda: mmap.mmap(-1, 1 << 60))
+
+
+def _no_data(tmp: Path) -> int | None:
+    target = tmp / "attributed"
+    target.write_text("x")
+    return _expect(lambda: os.getxattr(target, "user.absent"))
+
+
+def _no_message(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    queue = libc.msgget(0, 0o600 | 0o1000)
+    if queue < 0:
+        return None
+    try:
+        buffer = ctypes.create_string_buffer(64)
+        return _expect(lambda: _check(libc.msgrcv(queue, buffer, 8, 0, 0o4000)))
+    finally:
+        libc.msgctl(queue, 0, None)
+
+
+def _too_many_links(tmp: Path) -> int | None:
+    directory = tmp / "links"
+    directory.mkdir()
+    source = directory / "one"
+    source.write_text("x")
+
+    def link_many() -> None:
+        for index in range(70_000):
+            os.link(source, directory / f"l{index}")
+
+    return _expect(link_many)
+
+
+def _key_not_found(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    return _expect(lambda: _check(libc.syscall(250, 11, 999_999_999, None, 0)))
+
+
+def _key_revoked(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.syscall(250, 1, b"gpswitness")  # join a session keyring to add into
+    serial = libc.syscall(248, b"user", b"gpskey", b"payload", 7, -2)
+    if serial < 0:
+        return None
+    libc.syscall(250, 3, serial)  # KEYCTL_REVOKE
+    return _expect(lambda: _check(libc.syscall(250, 11, serial, None, 0)))
+
+
+def _invalid_multibyte(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    wide = ctypes.c_wchar()
+    state = ctypes.create_string_buffer(128)
+
+    def convert() -> None:
+        ctypes.set_errno(0)
+        libc.mbrtowc(ctypes.byref(wide), b"\xff", 1, state)
+        if ctypes.get_errno():
+            raise OSError(ctypes.get_errno(), "mbrtowc")
+
+    return _expect(convert)
+
+
+def _domain_error(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+
+    def acos_out_of_range() -> None:
+        ctypes.set_errno(0)
+        libc.acos(ctypes.c_double(2.0))
+        if ctypes.get_errno():
+            raise OSError(ctypes.get_errno(), "acos")
+
+    return _expect(acos_out_of_range)
+
+
+def _range_error(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+
+    def overflow() -> None:
+        ctypes.set_errno(0)
+        libc.exp(ctypes.c_double(10_000.0))
+        if ctypes.get_errno():
+            raise OSError(ctypes.get_errno(), "exp")
+
+    return _expect(overflow)
+
+
+def _not_implemented(tmp: Path) -> int | None:
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    return _expect(lambda: _check(libc.syscall(999_999)))
+
+
+def _lock_deadlock(tmp: Path) -> int | None:
+    target = tmp / "contended"
+    target.write_text("x")
+    child = subprocess.Popen(
+        [sys.executable, "-c",
+         "import fcntl, sys, time\n"
+         f"handle = open({str(target)!r}, 'r+')\n"
+         "fcntl.lockf(handle, fcntl.LOCK_EX, 1, 0)\n"
+         "print('held', flush=True)\n"
+         "sys.stdin.readline()\n"
+         "fcntl.lockf(handle, fcntl.LOCK_EX, 1, 1)\n"
+         "print('acquired', flush=True)\n"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+    )
+    child.stdout.readline()
+    handle = open(target, "r+")
+    fcntl.lockf(handle, fcntl.LOCK_EX, 1, 1)
+    try:
+        child.stdin.write("go\n")
+        child.stdin.flush()
+        time.sleep(0.2)
+        return _expect(lambda: fcntl.lockf(handle, fcntl.LOCK_EX, 1, 0))
+    finally:
+        handle.close()
+        child.kill()
+        child.wait()
+        child.stdout.close()
+        child.stdin.close()
+
+
+def _removed_while_waiting(tmp: Path) -> int | None:
+    """A blocked msgrcv whose queue is removed underneath it."""
+    del tmp
+    libc = ctypes.CDLL(None, use_errno=True)
+    queue = libc.msgget(0, 0o600 | 0o1000)
+    if queue < 0:
+        return None
+    child = subprocess.Popen(
+        [sys.executable, "-c",
+         "import ctypes, sys\n"
+         "libc = ctypes.CDLL(None, use_errno=True)\n"
+         f"buffer = ctypes.create_string_buffer(64)\n"
+         f"if libc.msgrcv({queue}, buffer, 8, 0, 0) == -1:\n"
+         "    print(ctypes.get_errno())\n"],
+        stdout=subprocess.PIPE, text=True,
+    )
+    time.sleep(0.4)
+    libc.msgctl(queue, 0, None)  # IPC_RMID
+    out = child.communicate(timeout=10)[0].strip()
+    return int(out) if out.isdigit() else None
+
+
+def _check(result: int) -> None:
+    if result == -1:
+        raise OSError(ctypes.get_errno(), "call")
+
+
 # ----------------------------------------------------------------- privileged tier
 def _sudo(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["sudo", "-n", *args], capture_output=True, text=True, check=False)
@@ -484,38 +648,116 @@ def _device_or_resource_busy(tmp: Path) -> int | None:
         _sudo("umount", str(mount))
 
 
-def _timed_out(tmp: Path) -> int | None:
-    """A namespace with a dummy interface: the SYNs go nowhere and the kernel gives up."""
-    del tmp
-    namespace = f"gpsw{os.getpid()}"
+def _in_namespace(name: str, setup: tuple[tuple[str, ...], ...], body: str) -> int | None:
+    """Run `body` inside a fresh namespace whose only interfaces are ones we made."""
+    namespace = f"gps{name.lower()[:8]}{os.getpid() % 1000}"
     if _sudo("ip", "netns", "add", namespace).returncode != 0:
         return None
     try:
-        setup = (
-            ("ip", "netns", "exec", namespace, "ip", "link", "add", "dummy0", "type", "dummy"),
-            ("ip", "netns", "exec", namespace, "ip", "addr", "add", "10.99.99.1/24",
-             "dev", "dummy0"),
-            ("ip", "netns", "exec", namespace, "ip", "link", "set", "dummy0", "up"),
-            ("ip", "netns", "exec", namespace, "sh", "-c",
-             "echo 1 > /proc/sys/net/ipv4/tcp_syn_retries"),
-        )
         for command in setup:
-            if _sudo(*command).returncode != 0:
+            if _sudo("ip", "netns", "exec", namespace, *command).returncode != 0:
                 return None
-        run = _sudo(
-            "ip", "netns", "exec", namespace, sys.executable, "-c",
-            "import socket\n"
-            "s = socket.socket()\n"
-            "s.settimeout(30)\n"
-            "try:\n"
-            "    s.connect(('10.99.99.99', 80))\n"
-            "except OSError as exc:\n"
-            "    print(exc.errno)\n",
-        )
+        run = _sudo("ip", "netns", "exec", namespace, sys.executable, "-c", body)
         out = run.stdout.strip()
         return int(out) if out.isdigit() else None
     finally:
         _sudo("ip", "netns", "del", namespace)
+
+
+def _timed_out(tmp: Path) -> int | None:
+    """A namespace with a dummy interface: the SYNs go nowhere and the kernel gives up."""
+    del tmp
+    return _in_namespace(
+        "ETIMEDOUT",
+        (
+            ("ip", "link", "add", "dummy0", "type", "dummy"),
+            ("ip", "addr", "add", "10.99.99.1/24", "dev", "dummy0"),
+            ("ip", "link", "set", "dummy0", "up"),
+            ("sh", "-c", "echo 1 > /proc/sys/net/ipv4/tcp_syn_retries"),
+        ),
+        "import socket\n"
+        "s = socket.socket()\n"
+        "s.settimeout(30)\n"
+        "try:\n"
+        "    s.connect(('10.99.99.99', 80))\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n",
+    )
+
+
+def _host_unreachable(tmp: Path) -> int | None:
+    del tmp
+    return _in_namespace(
+        "EHOSTUNREACH",
+        (
+            ("ip", "link", "add", "dummy0", "type", "dummy"),
+            ("ip", "link", "set", "dummy0", "up"),
+            ("ip", "route", "add", "unreachable", "10.97.1.1"),
+        ),
+        "import socket\n"
+        "s = socket.socket()\n"
+        "s.settimeout(10)\n"
+        "try:\n"
+        "    s.connect(('10.97.1.1', 80))\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n",
+    )
+
+
+def _network_unreachable(tmp: Path) -> int | None:
+    del tmp
+    return _in_namespace(
+        "ENETUNREACH", (),
+        "import socket\n"
+        "s = socket.socket()\n"
+        "s.settimeout(10)\n"
+        "try:\n"
+        "    s.connect(('10.1.1.1', 80))\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n",
+    )
+
+
+def _connect_in_progress(tmp: Path) -> int | None:
+    del tmp
+    return _in_namespace(
+        "EINPROGRESS",
+        (
+            ("ip", "link", "add", "dummy0", "type", "dummy"),
+            ("ip", "addr", "add", "10.99.99.1/24", "dev", "dummy0"),
+            ("ip", "link", "set", "dummy0", "up"),
+        ),
+        "import socket\n"
+        "s = socket.socket()\n"
+        "s.setblocking(False)\n"
+        "try:\n"
+        "    s.connect(('10.99.99.99', 80))\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n",
+    )
+
+
+def _already_in_progress(tmp: Path) -> int | None:
+    del tmp
+    return _in_namespace(
+        "EALREADY",
+        (
+            ("ip", "link", "add", "dummy0", "type", "dummy"),
+            ("ip", "addr", "add", "10.99.99.1/24", "dev", "dummy0"),
+            ("ip", "link", "set", "dummy0", "up"),
+        ),
+        "import socket\n"
+        "s = socket.socket()\n"
+        "s.setblocking(False)\n"
+        "try:\n"
+        "    s.connect(('10.99.99.99', 80))\n"
+        "except OSError:\n"
+        "    pass\n"
+        "try:\n"
+        "    s.connect(('10.99.99.99', 80))\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n",
+    )
 
 
 WITNESSES: list[Witness] = [
@@ -567,10 +809,42 @@ WITNESSES: list[Witness] = [
     Witness("EBUSY", "C2", "unmount with a file still open", _device_or_resource_busy, "admin"),
     Witness("ETIMEDOUT", "C4", "connect into a namespace whose SYNs go nowhere",
             _timed_out, "admin"),
+    # resource and state
+    Witness("ENOMEM", "C3", "map more memory than the address space has", _out_of_memory),
+    Witness("ENODATA", "C3", "read an extended attribute that is not set", _no_data),
+    Witness("ENOMSG", "C3", "receive from an empty message queue", _no_message),
+    Witness("EMLINK", "C3", "create a 65,001st hard link", _too_many_links),
+    Witness("ENOKEY", "C3", "read a key serial that does not exist", _key_not_found),
+    # the map reads a revoked key as a stale reference, not a missing object: C1
+    Witness("EKEYREVOKED", "C1", "read a key after revoking it", _key_revoked),
+    Witness("EILSEQ", "C3", "decode an invalid multibyte sequence", _invalid_multibyte,
+            via="libc"),
+    Witness("EDOM", "C3", "acos of an argument outside its domain", _domain_error, via="libc"),
+    Witness("ERANGE", "C3", "exp of an argument that overflows", _range_error, via="libc"),
+    Witness("EDEADLK", "C2", "two processes each wait for the other's lock", _lock_deadlock),
+    Witness("EIDRM", "C1", "a blocked receive whose queue is removed", _removed_while_waiting),
+    Witness("ENOSYS", "PRECONDITION", "a syscall number that does not exist", _not_implemented),
+    Witness("EHOSTUNREACH", "C1", "connect to a host routed unreachable",
+            _host_unreachable, "admin"),
+    Witness("ENETUNREACH", "C1", "connect with no route at all", _network_unreachable, "admin"),
+    Witness("EINPROGRESS", "C2", "non-blocking connect to a silent peer",
+            _connect_in_progress, "admin"),
+    Witness("EALREADY", "C2", "connect twice while the first is in progress",
+            _already_in_progress, "admin"),
+    # aliases: the same number under another name, witnessed by its twin
+    Witness("EWOULDBLOCK", "C2", "alias of EAGAIN", via="alias", twin="EAGAIN"),
+    Witness("EDEADLOCK", "C2", "alias of EDEADLK", via="alias", twin="EDEADLK"),
+    Witness("ENOTSUP", "C3", "alias of EOPNOTSUPP", via="alias", twin="EOPNOTSUPP"),
 ]
 
 
-def run_witness(witness: Witness, tmp: Path) -> int | str | None:
+def run_witness(witness: Witness, tmp: Path, witnessed: set[str] | None = None) -> int | str | None:
+    if witness.via == "alias":
+        value = getattr(errno, witness.constant, None)
+        twin = getattr(errno, witness.twin, None) if witness.twin else None
+        if value is not None and value == twin and witness.twin in (witnessed or set()):
+            return value
+        return None
     work = tmp / witness.constant
     work.mkdir()
     try:
@@ -598,7 +872,7 @@ def main() -> int:
             if witness.privilege == "admin" and not admin_ok:
                 skipped.append(witness.constant)
                 continue
-            obtained = run_witness(witness, base)
+            obtained = run_witness(witness, base, witnessed)
             shown = errno.errorcode.get(obtained, str(obtained)) if isinstance(obtained, int) \
                 else str(obtained)
             mapped = LOOKUP.get(witness.constant, "-")
@@ -610,7 +884,9 @@ def main() -> int:
                     wrong += 1
             else:
                 verdict = "not reproducible here"
-            print(f"{witness.constant:<16}{witness.scenario:<13}{mapped:<13}{shown:<15}{verdict}")
+            mark = {"syscall": "", "libc": " (libc)", "alias": " (alias)"}[witness.via]
+            print(f"{witness.constant:<16}{witness.scenario:<13}{mapped:<13}"
+                  f"{shown:<15}{verdict}{mark}")
 
     conditions = {"C1", "C2", "C3", "C4", "C5"}
     total = sum(len(bucket) for bucket in BUCKETS.values())
