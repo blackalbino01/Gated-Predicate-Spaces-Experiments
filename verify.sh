@@ -40,7 +40,7 @@ check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || ec
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
-check "tests passed" 223 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
+check "tests passed" 232 "$(echo "$experiments_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -68,6 +68,14 @@ check "errno audit: constants audited" 133 \
     "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
 check "errno audit: unexplained disagreements" 0 \
     "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
+
+echo "== frame shift =="
+fs=$(python3 benchmarks/frame_shift.py 2>&1)
+check "frame shift: digest attributed" 158 "$(echo "$fs" | grep 'shifts attributed' | count_of 'digest [0-9]+')"
+check "frame shift: epoch attributed" 161 "$(echo "$fs" | grep 'shifts attributed' | count_of 'epoch [0-9]+')"
+check "frame shift: errors attributed" 179 "$(echo "$fs" | grep 'errors attributed' | count_of 'digest [0-9]+')"
+check "frame shift: window misattributed" 148 "$(echo "$fs" | count_of 'misattributes [0-9]+')"
+check "frame shift: digest collisions" 3 "$(echo "$fs" | count_of 'last commit\): [0-9]+')"
 
 echo "== tool loop =="
 tl=$(python3 benchmarks/tool_loop.py 2>&1)
