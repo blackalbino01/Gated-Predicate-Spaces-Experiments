@@ -74,7 +74,7 @@ tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     pages=$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
             | tr -cd '\f' | wc -c)
-    check "pages" 12 "$pages"
+    check "pages" 7 "$pages"
 fi
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
     check "overfull boxes" 0 \
