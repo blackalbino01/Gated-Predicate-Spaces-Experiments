@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.0).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.4).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -19,7 +19,7 @@ and skip without it, saying so.
 | directory | contents |
 |---|---|
 | `oracles/` | systems that already decide, used as authorities: the kernel's permission check (`C3`), GNU make's staleness rule (`C1`), `RLIMIT_FSIZE` (capacity), `sqlite3` (an independent decision procedure), z3's resource limit (`C4`) |
-| `analysis/` | the errno map (133 constants into seven buckets), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
+| `analysis/` | the errno map (133 constants into eight buckets: five conditions, three exclusions), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
 | `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder and rate studies |
 | `tests/` | 198 tests over all of the above |
 | `examples/` | `observe_capacity.py`, the observation example |
@@ -110,5 +110,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.1). Framework repository:
+Bounded Systems*, December 2026 (v3.4). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.
