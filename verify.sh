@@ -14,7 +14,7 @@
 # The paper's status table lists seventeen claims. Each one below is covered by a check named
 # after it, or by a test in the framework suite whose count is itself checked:
 #
-#   528  no clock read ............ framework tests        537  capacity law, four domains . adapters
+#   528  no clock read ............ framework tests        537  capacity law, four domains . capacity: C2 binds
 #   529  P(p) decides ............. framework tests        538  1,050 probes ............... false positives: *
 #   530  middleware executes ...... framework tests        539  three cases ................ model gap: *
 #   531  frame stability .......... frame shift: *         540  20 seeds x 3 horizons ...... horizon: *
@@ -134,6 +134,8 @@ check "tool loop: model gaps" 12 "$(echo "$tl" | count_of 'refused\): [0-9]+')"
 check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | count_of 'epsilon <= [0-9]+')"
 
 check "adapters" 4 "$(PYTHONPATH=$FRAMEWORK python3 -m gps domains | wc -l)"
+cap_out=$(python3 benchmarks/capacity_binds.py --ticks 480 --seed 7 2>&1)
+check "capacity: domains where C2 binds" 4 "$(echo "$cap_out" | count_of 'binds +[0-9]+')"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
@@ -168,7 +170,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     check "pages" 8 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.10 "$version"
+check "paper: version" 3.11 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
