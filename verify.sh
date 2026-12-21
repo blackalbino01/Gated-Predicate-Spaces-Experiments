@@ -10,6 +10,22 @@
 #   ./verify.sh
 #
 # Nothing here reaches the network, reads a clock for a decision, or starts a thread.
+#
+# The paper's status table lists seventeen claims. Each one below is covered by a check named
+# after it, or by a test in the framework suite whose count is itself checked:
+#
+#   528  no clock read ............ framework tests        537  capacity law, four domains . adapters
+#   529  P(p) decides ............. framework tests        538  1,050 probes ............... false positives: *
+#   530  middleware executes ...... framework tests        539  three cases ................ model gap: *
+#   531  frame stability .......... frame shift: *         540  20 seeds x 3 horizons ...... horizon: *
+#   532  C2 / TCP / live pipe ..... live pipe: *           541  ladder ..................... ladder: *
+#   533  refinement (i)-(ii) ....... framework tests        542  observation decided ........ framework tests
+#   534  refinement on schema ...... refinement: *          543  40 codes, residue zero ..... http: *
+#   535  partitions 133 / 40 ...... errno audit: *, http: * 544 340 planted breaches ....... frame shift: *
+#   536  61 witnesses / 133 audit .. errno: *, errno audit: * 545 break-even 25 .............. tool loop: *
+#
+# The TCP queue simulation behind row 532 is a framework test (`test_tcp_conformance`), not a
+# benchmark: the lead time is an assertion, not a report.
 
 cd "$(dirname "$0")" || exit 1
 FRAMEWORK=../gated-predicate-spaces
@@ -68,6 +84,16 @@ check "errno: conditions with no witness" 0 \
         | grep -oE '[0-9]+')"
 check "errno: not reproducible" 0 "$(echo "$witnesses" | grep -c 'not reproducible here')"
 
+horizon=$(python3 benchmarks/horizon_sweep.py --seeds 20 --horizons 120 240 480 2>&1)
+check "horizon: domain-runs" 240 "$(echo "$horizon" | count_of 'of [0-9]+')"
+check "horizon: breaches" 0 "$(echo "$horizon" | count_of 'breach: [0-9]+')"
+
+rate=$(python3 benchmarks/real_rate.py 2>&1)
+check "live pipe: gate sat" False "$(echo "$rate" | grep 'gate SAT' | awk '{print $3}')"
+check "live pipe: c2 false" "'C2': False" \
+    "$(echo "$rate" | grep -oE "'C2': (True|False)")"
+check "live pipe: knew before block" yes "$(echo "$rate" | grep 'gate knew' | awk '{print $NF}')"
+
 ladder=$(python3 benchmarks/ladder_order.py --ticks 120 --seed 7 2>&1)
 check "ladder: distinct outcomes" 2 "$(echo "$ladder" | count_of 'distinct outcomes +[0-9]+')"
 check "ladder: violations" 0 \
@@ -91,6 +117,7 @@ check "frame shift: digest attributed" 158 "$(echo "$fs" | grep 'shifts attribut
 check "frame shift: epoch attributed" 161 "$(echo "$fs" | grep 'shifts attributed' | count_of 'epoch [0-9]+')"
 check "frame shift: errors attributed" 179 "$(echo "$fs" | grep 'errors attributed' | count_of 'digest [0-9]+')"
 check "frame shift: window misattributed" 148 "$(echo "$fs" | count_of 'misattributes [0-9]+')"
+check "frame shift: seeds" 20 "$(echo "$fs" | count_of 'attribution: [0-9]+ seeds')"
 check "frame shift: digest collisions" 3 "$(echo "$fs" | count_of 'last commit\): [0-9]+')"
 check "frame shift: scheduler epoch" 367 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'epoch [0-9]+')"
 check "frame shift: scheduler digest" 225 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'digest [0-9]+')"
@@ -105,6 +132,8 @@ check "tool loop: calls baseline" 644 "$(echo "$tl" | grep 'calls made' | count_
 check "tool loop: calls gated" 240 "$(echo "$tl" | grep 'calls made' | count_of 'gated [0-9]+')"
 check "tool loop: model gaps" 12 "$(echo "$tl" | count_of 'refused\): [0-9]+')"
 check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | count_of 'epsilon <= [0-9]+')"
+
+check "adapters" 4 "$(PYTHONPATH=$FRAMEWORK python3 -m gps domains | wc -l)"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
@@ -137,7 +166,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     check "pages" 8 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.8 "$version"
+check "paper: version" 3.9 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \

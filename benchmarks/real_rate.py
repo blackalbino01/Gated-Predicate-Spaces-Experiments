@@ -27,7 +27,11 @@ from collections.abc import Mapping
 
 import z3
 
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
+SIBLING = ROOT.parent / "gated-predicate-spaces"
+for path in (ROOT, SIBLING):
+    if path.is_dir():
+        sys.path.insert(0, str(path))
 
 from gps.adapters.base import DomainAdapter, Evidence, Proposal, SchemaGate  # noqa: E402
 from gps.models import RoutingMode  # noqa: E402
@@ -150,6 +154,8 @@ def main() -> int:
         print(f"  predicted from the buffer   {predicted_block:.3f} s")
         print()
         print(f"  lead time                   {m['first_block']:.3f} s")
+        print(f"  gate knew before the block  "
+              f"{'yes' if m['first_block'] < predicted_block else 'no'}")
         print("  C2 knew at t=0; the block arrived later. That gap is the")
         print("  difference between feedforward and feedback, measured.")
     else:
