@@ -21,8 +21,7 @@ C4_FIRST = "C4>C3>C5>C1>C2"
 
 
 def measure(order: str, seed: int = 7, ticks: int = 120) -> tuple[int, float]:
-    table = dict(router.ROUTING_TABLE)
-    router.ROUTING_TABLE = tuple((c, table[c]) for c in order.split(">"))
+    table = router.validated_order(order.split(">"))
     commits = 0
     spent = 0.0
     for cls in ADAPTERS:
@@ -37,13 +36,14 @@ def measure(order: str, seed: int = 7, ticks: int = 120) -> tuple[int, float]:
                 commits += 1
                 spent += proposal.price
             else:
-                adapter.operate(router.FeedforwardRouter.select(result.failed), ev)
+                adapter.operate(router.FeedforwardRouter.select(result.failed, table), ev)
     return commits, spent / commits
 
 
 def test_the_order_gain_is_work_and_not_arithmetic():
     published, published_price = measure(PUBLISHED)
     c4_first, c4_first_price = measure(C4_FIRST)
+    assert router.ROUTING_TABLE == router.validated_order(None), "measure() moved the default"
     assert c4_first > published, "the C4-first order must commit more"
     assert abs(c4_first_price - published_price) / published_price < 0.05, (
         "price per commit moved, so the extra commits may be smaller acts rather than more work"

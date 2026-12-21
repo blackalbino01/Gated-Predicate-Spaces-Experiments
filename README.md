@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.9).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.10).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -102,7 +102,7 @@ remount a filesystem. Without it they skip, and the suite reports which.
 - **The choice of oracles is ours.** The systems are not ours — the kernel, make, sqlite and
   z3 decide for themselves — but selecting them is a judgement, and a system nobody chose
   might decide differently.
-- **The ladder result is one metric.** Throughput, climbed on seeds 1--3 and tested on 6--10.
+- **The ladder result is one metric.** The admitted count, climbed on seeds 1--3 and tested on 6--10.
   The ordering is measured under that metric; a different price metric was not swept.
 - **The gap cases are three, not a survey.** Each oracle has at least one case where the
   model and the system disagree; the cases are found, not enumerated. The probe sweeps stay
@@ -115,5 +115,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.9). Framework repository:
+Bounded Systems*, December 2026 (v3.10). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.

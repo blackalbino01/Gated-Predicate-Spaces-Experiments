@@ -7,8 +7,9 @@ against the other 119. If the loop's outcome is the same under every permutation
 is under-determined and the ordering is a choice presented as a law. If it differs, the
 published order can be ranked, and the ranking is a result.
 
-Each permutation is installed into the router's module-level table and the four domains are
-run with the same seed and tick count. Nothing in the framework is modified.
+Each permutation is passed to the loop as the ladder it runs under, so the module default is
+never touched and a permutation cannot leak into the next run. Nothing in the framework is
+modified.
 
     WHAT THIS FOUND (post-hoc, seeds 1-5 and 7, not pre-registered)
 
@@ -52,17 +53,15 @@ import gps.unsat_router as router  # noqa: E402
 from gps.adapters import ADAPTERS, SchemaLoop  # noqa: E402
 
 PUBLISHED = tuple(condition for condition, _ in router.ROUTING_TABLE)
-MODE_OF = dict(router.ROUTING_TABLE)
 
 
 def run(perm: tuple[str, ...], ticks: int, seed: int) -> dict:
-    router.ROUTING_TABLE = tuple((c, MODE_OF[c]) for c in perm)
     commits = {}
     modes: Counter[str] = Counter()
     violations = 0
     refusals = 0
     for cls in ADAPTERS:
-        report = SchemaLoop(cls(seed=seed)).run(ticks=ticks)
+        report = SchemaLoop(cls(seed=seed), order=perm).run(ticks=ticks)
         commits[report.domain] = report.commits
         refusals += report.refusals
         violations += len(report.violations)

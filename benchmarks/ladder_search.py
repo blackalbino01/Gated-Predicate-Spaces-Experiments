@@ -69,15 +69,15 @@ BEST_ORDER = ("C4", "C3", "C5", "C1", "C2")
 CONDITIONS = "C1 C2 C3 C4 C5".split()
 
 
-def install(order: tuple[str, ...]) -> None:
-    table = dict(router.ROUTING_TABLE)
-    router.ROUTING_TABLE = tuple((c, table[c]) for c in order)
+def install(order: tuple[str, ...]):
+    """The ladder as validated pairs. Nothing global is touched, so no run can leak."""
+    return router.validated_order(order)
 
 
-def full_order_policy() -> dict[frozenset[str], RoutingMode]:
-    """Every subset mapped by whichever member ranks first in the installed table."""
+def full_order_policy(table) -> dict[frozenset[str], RoutingMode]:
+    """Every subset mapped by whichever member ranks first in the given table."""
     return {
-        frozenset(combo): router.FeedforwardRouter.select(list(combo))
+        frozenset(combo): router.FeedforwardRouter.select(list(combo), table)
         for r in range(1, 6)
         for combo in itertools.combinations(CONDITIONS, r)
     }
@@ -126,8 +126,7 @@ def main() -> int:
 
     occurred: Counter[frozenset[str]] = Counter()
     for order in (PUBLISHED, BEST_ORDER, ("C5", "C1", "C4", "C2", "C3"), ("C2", "C1", "C3", "C4", "C5")):
-        install(order)
-        base = full_order_policy()
+        base = full_order_policy(install(order))
         for seed in args.train:
             for cls in ADAPTERS:
                 _, _, _, seen = rollout(cls, seed, args.ticks, base)
@@ -137,8 +136,8 @@ def main() -> int:
     for subset in subsets:
         print(f"   {sorted(subset)} x{occurred[subset]}")
 
-    install(BEST_ORDER)
-    order_policy = {s: router.FeedforwardRouter.select(sorted(s)) for s in subsets}
+    best_table = install(BEST_ORDER)
+    order_policy = {s: router.FeedforwardRouter.select(sorted(s), best_table) for s in subsets}
     order_score, order_viol, order_spent = score(order_policy, args.train, args.ticks)
     print(f"\nbest total order on train: {order_score} commits, {order_viol} violations")
 
