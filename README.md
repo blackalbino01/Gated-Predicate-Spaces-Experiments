@@ -81,7 +81,7 @@ python benchmarks/sqlite_refinement.py    # 5 migrations
 python benchmarks/errno_witnesses.py      # 61 of 133, by scenario
 python -m analysis.errno_causes           # 133 of 133 audited, per constant
 python benchmarks/model_gap.py            # where model and system disagree
-python benchmarks/ladder_search.py        # the throughput order
+python benchmarks/ladder_search.py        # the order that admits most
 python benchmarks/horizon_sweep.py
 python benchmarks/real_rate.py
 ```

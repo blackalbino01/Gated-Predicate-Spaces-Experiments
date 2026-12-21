@@ -32,7 +32,7 @@ def test_the_gate_makes_fewer_calls_than_the_retrying_baseline():
 
 
 def test_the_gate_admits_fewer_acts_than_the_retrying_baseline():
-    """The price of the gate is throughput; a refusal is a lost act unless routed."""
+    """The price of the gate is acts not taken; a refusal is a lost act unless routed."""
     assert run_gated().admitted < run_baseline().admitted
 
 

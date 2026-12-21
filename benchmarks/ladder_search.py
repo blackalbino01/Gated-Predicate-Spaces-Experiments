@@ -16,7 +16,7 @@ whether that extra expressiveness buys anything real.
     P1. The climbed mapping commits at least as much as the best total order on held-out
         seeds, in every configuration.
     P2. The gain is under 2% of commits. A total order that carries one bit is expected to be
-        near-sufficient, and a larger gain would say the restriction costs real throughput.
+        near-sufficient, and a larger gain would say the restriction costs real work.
     P3. Violations stay at 0 for both.
 
     Falsifier for the ladder form: P2 fails, i.e. the mapping beats the best order by more
@@ -171,7 +171,7 @@ def main() -> int:
         print(f"{ticks:>6}{order_commits:>10}{map_commits:>10}{map_commits - order_commits:>+8}"
               f"{pct:>7.2f}%{order_cost / order_commits:>14.3f}{map_cost / map_commits:>14.3f}"
               f"  {order_v}/{map_v}")
-    print("\nA mapping that commits more at a lower price per commit has bought throughput by")
+    print("\nA mapping that commits more at a lower price per commit has bought commits by")
     print("making every act smaller, which the commit count cannot distinguish from real work.")
     return 0
 
