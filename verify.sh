@@ -145,9 +145,11 @@ check "http: exclusions" 17 "$(echo "$http_out" | count_of 'exclusions +[0-9]+')
 
 echo "== paper figures =="
 # verify_paper.py reads the .tex and compares every printed figure with the code, including
-# the routing table. --quick skips the 640-run ablation; VERIFY_FULL=1 runs all of it.
+# the routing table. The full run includes the 640-run ablation and takes about eight minutes,
+# which is why it used to be opt-in — but a figure nobody checks by default is a figure that
+# rots, so full is the default and VERIFY_QUICK=1 is the fast path for iterating.
 if [ -f "$FRAMEWORK/benchmarks/verify_paper.py" ]; then
-    if [ "${VERIFY_FULL:-0}" = "1" ]; then vp_args=""; else vp_args="--quick"; fi
+    if [ "${VERIFY_QUICK:-0}" = "1" ]; then vp_args="--quick"; else vp_args=""; fi
     if (cd "$FRAMEWORK" && PYTHONPATH=. python3 benchmarks/verify_paper.py $vp_args \
             > /tmp/verify_paper.log 2>&1); then
         printf '  %-38s %s\n' "figures reproduce" "yes"

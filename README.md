@@ -67,8 +67,10 @@ pip install -e ../gated-predicate-spaces -e .   # z3, pydantic and pytest come w
 ```
 
 `verify.sh` exits non-zero when a count moves, so a stale claim fails rather than waiting to
-be noticed. It checks the framework suite, this suite, the four benchmarks, and the paper's
-page count and overfull-box count when `pdflatex` and `pdftotext` are present.
+be noticed. It checks the framework suite, this suite, every benchmark, every claim in the
+paper's status table, and the paper's figures against the code — including the 640-run ablation,
+which is why a full run takes about a quarter of an hour. `VERIFY_QUICK=1 ./verify.sh` skips the
+ablation and the two long sweeps when you are iterating rather than checking.
 
 Individually:
 
