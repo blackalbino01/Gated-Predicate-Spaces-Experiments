@@ -6,7 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "gps-experiments"
 version = "0.1.0"
 description = "Evidence for Gated Predicate Spaces: oracles, pre-registrations, exhaustiveness"
+readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "gated-predicate-spaces",
     "z3-solver>=4.12,<5",

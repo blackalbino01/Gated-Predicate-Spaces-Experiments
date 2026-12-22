@@ -14,6 +14,20 @@ and skip without it, saying so.
 
 ---
 
+## Start here
+
+```bash
+git clone https://github.com/blackalbino01/Gated-Predicate-Spaces ../gated-predicate-spaces
+pip install -e ../gated-predicate-spaces -e ".[test,pdf]"
+./verify.sh                         # ~15 min; VERIFY_QUICK=1 for the fast pass
+```
+
+`verify.sh` exits non-zero when any number the paper prints has moved. With only this
+repository checked out it runs what it can, says what it skipped, and tells you how to get the
+rest. Section 4 states what the evidence does not establish.
+
+---
+
 ## 1. What is here
 
 | directory | contents |
@@ -67,9 +81,12 @@ workspace/
 ```
 
 ```bash
-pip install -e ../gated-predicate-spaces -e .   # z3, pydantic and pytest come with it
-./verify.sh                                     # every suite, every benchmark, every number
+git clone https://github.com/blackalbino01/Gated-Predicate-Spaces ../gated-predicate-spaces
+pip install -e ../gated-predicate-spaces -e ".[test,pdf]"   # z3, pydantic, pytest, pypdf
+./verify.sh                                                  # every suite, every benchmark
 ```
+
+`FRAMEWORK=/path/to/gated-predicate-spaces` overrides the sibling location.
 
 `verify.sh` exits non-zero when a count moves, so a stale claim fails rather than waiting to
 be noticed. It checks the framework suite, this suite, every benchmark, every claim in the

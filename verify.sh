@@ -28,7 +28,13 @@
 # benchmark: the lead time is an assertion, not a report.
 
 cd "$(dirname "$0")" || exit 1
-FRAMEWORK=../gated-predicate-spaces
+# The framework lives in its own repository. Clone it beside this one, or point FRAMEWORK at it:
+#   git clone https://github.com/blackalbino01/Gated-Predicate-Spaces ../gated-predicate-spaces
+# With only this repository checked out, the framework's tests and the paper checks are skipped
+# and said to be skipped, rather than silently passing.
+FRAMEWORK=${FRAMEWORK:-../gated-predicate-spaces}
+have_framework=0
+[ -d "$FRAMEWORK/gps" ] && have_framework=1
 failures=0
 
 check() {
@@ -67,9 +73,13 @@ count_of() {
 }
 
 echo "== framework =="
-framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-check "tests passed" 252 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
-check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
+if [ "$have_framework" = 1 ]; then
+    framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
+    check "tests passed" 252 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+    check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
+else
+    printf '  %-38s %s\n' "framework tests" "skipped (no checkout at $FRAMEWORK)"
+fi
 
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
@@ -150,7 +160,7 @@ check "tool loop: calls gated" 240 "$(echo "$tl" | grep 'calls made' | count_of 
 check "tool loop: model gaps" 12 "$(echo "$tl" | count_of 'refused\): [0-9]+')"
 check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | count_of 'epsilon <= [0-9]+')"
 
-check "adapters" 4 "$(PYTHONPATH=$FRAMEWORK python3 -m gps domains | wc -l)"
+check "adapters" 4 "$(PYTHONPATH="${FRAMEWORK}${PYTHONPATH:+:$PYTHONPATH}" python3 -m gps domains | wc -l)"
 cap_out=$(python3 benchmarks/capacity_binds.py --ticks 480 --seed 7 2>&1)
 check "capacity: domains where C2 binds" 4 "$(echo "$cap_out" | count_of 'binds +[0-9]+')"
 fork_out=$(python3 benchmarks/cofailure_fork.py --seeds 6 7 8 9 10 --ticks 240 2>&1)
@@ -214,7 +224,8 @@ tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     pages=$(pdf_pages "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf")
     check "pages" 9 "$pages"
-version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
+if [ -f "$tex" ]; then
+version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
 check "paper: version" 3.19 "$version"
 check "readme: framework" "$version" \
@@ -224,6 +235,9 @@ check "readme: experiments" "$version" \
 check "pdf: header" "$version" \
     "$(pdf_text "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" \
         | grep -oE 'v[0-9]+\.[0-9]+' | head -1 | tr -d 'v')"
+fi
+else
+    printf '  %-38s %s\n' "paper checks" "skipped (no .tex at $tex)"
 fi
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
     check "overfull boxes" 0 \
@@ -243,9 +257,13 @@ PYEOF
 fi
 
 echo
-if [ "$failures" -eq 0 ]; then
-    echo "all counts match the paper"
-else
+if [ "$failures" -ne 0 ]; then
     echo "$failures count(s) moved; the paper or the code is stale"
+elif [ "$have_framework" -eq 0 ]; then
+    echo "every check that ran agrees, but the framework tests and the paper checks were skipped:"
+    echo "  clone https://github.com/blackalbino01/Gated-Predicate-Spaces beside this directory"
+    echo "  and run again for the full set"
+else
+    echo "all counts match the paper"
 fi
 exit "$failures"
