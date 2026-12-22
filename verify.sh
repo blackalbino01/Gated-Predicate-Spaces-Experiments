@@ -221,23 +221,26 @@ fi
 
 echo "== paper =="
 tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
-if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
-    pages=$(pdf_pages "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf")
-    check "pages" 9 "$pages"
-if [ -f "$tex" ]; then
-version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
-    | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.19 "$version"
-check "readme: framework" "$version" \
-    "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
-check "readme: experiments" "$version" \
-    "$(grep -oE 'v[0-9]+\.[0-9]+' "$(pwd)/README.md" | head -1 | tr -d 'v')"
-check "pdf: header" "$version" \
-    "$(pdf_text "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" \
-        | grep -oE 'v[0-9]+\.[0-9]+' | head -1 | tr -d 'v')"
-fi
+# The build artifact in docs/src is gitignored; the published PDF is docs/. Either will do.
+pdf=""
+for candidate in "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" "$FRAMEWORK/docs/Gated_Predicate_Spaces.pdf"; do
+    [ -f "$candidate" ] && pdf="$candidate" && break
+done
+have_paper=0
+[ -f "$tex" ] && [ -n "$pdf" ] && have_paper=1
+if [ "$have_paper" = 1 ]; then
+    check "pages" 9 "$(pdf_pages "$pdf")"
+    version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
+        | head -1 | grep -oE '[0-9]+\.[0-9]+')
+    check "paper: version" 3.19 "$version"
+    check "readme: framework" "$version" \
+        "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
+    check "readme: experiments" "$version" \
+        "$(grep -oE 'v[0-9]+\.[0-9]+' "$(pwd)/README.md" | head -1 | tr -d 'v')"
+    check "pdf: header" "$version" \
+        "$(pdf_text "$pdf" | grep -oE 'v[0-9]+\.[0-9]+' | head -1 | tr -d 'v')"
 else
-    printf '  %-38s %s\n' "paper checks" "skipped (no .tex at $tex)"
+    printf '  %-38s %s\n' "paper checks" "skipped (need .tex and a PDF under $FRAMEWORK/docs)"
 fi
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
     check "overfull boxes" 0 \
@@ -259,8 +262,10 @@ fi
 echo
 if [ "$failures" -ne 0 ]; then
     echo "$failures count(s) moved; the paper or the code is stale"
-elif [ "$have_framework" -eq 0 ]; then
-    echo "every check that ran agrees, but the framework tests and the paper checks were skipped:"
+elif [ "$have_framework" -eq 0 ] || [ "$have_paper" -eq 0 ]; then
+    echo "every check that ran agrees, but this was a partial run:"
+    [ "$have_framework" -eq 0 ] && echo "  skipped the framework suite: no checkout at $FRAMEWORK"
+    [ "$have_paper" -eq 0 ] && echo "  skipped the paper checks: no .tex and PDF under $FRAMEWORK/docs"
     echo "  clone https://github.com/blackalbino01/Gated-Predicate-Spaces beside this directory"
     echo "  and run again for the full set"
 else
