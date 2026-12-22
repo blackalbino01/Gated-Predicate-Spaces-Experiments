@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 from statistics import median
@@ -74,6 +75,68 @@ def bypass(cls, seed: int = 7) -> tuple[int, int]:
     return refused, harmful
 
 
+def _one_shard(cls, ticks: int = 300) -> int:
+    adapter = cls(seed=7)
+    gate = SchemaGate(adapter)
+    for t in range(ticks):
+        ev = adapter.observe(t)
+        proposal = adapter.propose(ev)
+        result = gate.evaluate(ev, proposal)
+        if result.sat:
+            adapter.commit(proposal)
+        else:
+            adapter.operate(FeedforwardRouter.select(result.failed), ev)
+    return ticks
+
+
+def _shard_by_name(name: str) -> int:
+    return _one_shard(next(c for c in ADAPTERS if c(seed=7).name == name))
+
+
+def scaling() -> tuple[float, float, int]:
+    """(decisions/s sequential, decisions/s across 4 processes, threads refused)."""
+    ticks = 300
+    start = time.perf_counter()
+    for cls in ADAPTERS:
+        _one_shard(cls, ticks)
+    sequential = len(ADAPTERS) * ticks / (time.perf_counter() - start)
+
+    start = time.perf_counter()
+    with ProcessPoolExecutor(max_workers=len(ADAPTERS)) as pool:
+        list(pool.map(_one_shard, ADAPTERS))
+    processes = len(ADAPTERS) * ticks / (time.perf_counter() - start)
+
+    refused = 0
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(_one_shard, cls, 1) for cls in ADAPTERS[:2]]
+        for future in futures:
+            try:
+                future.result()
+            except RuntimeError:
+                refused += 1
+    return sequential, processes, refused
+
+
+def tail_stability(ticks: int = 4_000) -> tuple[float, float, float, float]:
+    """(p50 and p99 over the first and last thousand decisions of one long run)."""
+    adapter = ADAPTERS[0](seed=7)
+    gate = SchemaGate(adapter)
+    samples: list[float] = []
+    for t in range(ticks):
+        ev = adapter.observe(t)
+        proposal = adapter.propose(ev)
+        start = time.perf_counter_ns()
+        result = gate.evaluate(ev, proposal)
+        samples.append((time.perf_counter_ns() - start) / 1e9)
+        if result.sat:
+            adapter.commit(proposal)
+        else:
+            adapter.operate(FeedforwardRouter.select(result.failed), ev)
+    head, tail = samples[:1_000], samples[-1_000:]
+    return (1000 * percentile(head, 0.5), 1000 * percentile(head, 0.99),
+            1000 * percentile(tail, 0.5), 1000 * percentile(tail, 0.99))
+
+
 def percentile(samples: list[float], q: float) -> float:
     ordered = sorted(samples)
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))]
@@ -118,11 +181,23 @@ def main() -> int:
         total_harmful += harmful
         print(f"{cls(seed=7).name:16}{refused:>9}{harmful:>25}")
     print(f"{'all domains':16}{total_refused:>9}{total_harmful:>25}")
+    sequential, processes, refused = scaling()
+    print("\nscaling: threads are refused, processes are the shard")
+    print(f"  one process, four domains  {sequential:.0f} decisions/s")
+    print(f"  four processes  {processes:.0f} decisions/s")
+    print(f"  threads refused  {refused}")
+
+    head_p50, head_p99, tail_p50, tail_p99 = tail_stability()
+    print("\ntail stability over 4,000 decisions in one domain")
+    print(f"  first thousand  p50 {head_p50:.3f}ms  p99 {head_p99:.3f}ms")
+    print(f"  last thousand  p50 {tail_p50:.3f}ms  p99 {tail_p99:.3f}ms")
+
     print("\nsummary")
     print(f"  domains  {len(ADAPTERS)}")
     print(f"  decisions timed  {sum(len(v) for v in per_domain.values())}")
     print(f"  refused, all domains  {total_refused}")
     print(f"  fail-open would break M  {total_harmful}")
+    print(f"  threads refused  {refused}")
     return 0
 
 

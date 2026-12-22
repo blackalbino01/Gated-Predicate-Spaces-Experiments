@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.17).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.18).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -38,7 +38,8 @@ and skip without it, saying so.
 | The ladder order is a choice, not a derivation | coordinate ascent on train seeds 1--3, then held-out seeds 6--10 at 120 and 240 ticks | `benchmarks/ladder_search.py` | order holds on unseen seeds; the gain is price per act |
 | The order matters only through `C4`'s position | 120 permutations at two horizons, then a fork of the same state at every `C3`/`C4` refusal with each operator applied to a copy | `benchmarks/ladder_order.py`, `benchmarks/cofailure_fork.py` | 226 iff `C4` precedes both `C1` and `C3`; on 630 forks `CausalInversion` admits more later acts in 150 and fewer in none, and the other three operators are state-preserving |
 | The two-class structure belongs to the adapters | the same sweep with `ActiveAvoidance`'s projection implemented, over reserves 0 to 1 of the headroom | `benchmarks/operator_projection.py` | eight to ten classes at reserves 0 to 0.5 with the published order at 221, and every best order (226) still puts `C4` first; at reserve 1 admissions rise to 228 but the price falls from 38.77 to 16.96, the degenerate comparison the price guard rejects |
-| The gate runs live inside the C1 deadline | 1,100 decisions per domain in loop order, wall clock, pooled over rates from 10 Hz to 2 kHz | `benchmarks/realtime.py` | budget is tau_stale/R, 200 ms at 10 Hz and 2 ms at 1 kHz; none of 4,400 decisions exceeded it up to 500 Hz, 0.9% at 1 kHz, all at 2 kHz; one core sustains 455 to 569 decisions/s at p99 |
+| The gate runs live inside the C1 deadline | 1,100 decisions per domain in loop order, wall clock, pooled over rates from 10 Hz to 2 kHz | `benchmarks/realtime.py` | budget is tau_stale/R, 200 ms at 10 Hz and 2 ms at 1 kHz; none of 4,400 decisions exceeded it up to 500 Hz, 0.9% at 1 kHz, all at 2 kHz; one core sustains 455 to 569 decisions/s at p99, and the tail holds over 4,000 decisions |
+| Concurrency is refused, processes are the shard | two threads deciding at once, then four processes | `benchmarks/realtime.py`, `tests/test_gate_thread_binding.py` | z3's default context is process-global, so the gate raises instead of corrupting; 4 processes give 1,727 decisions/s against 742 in one |
 | Bypassing the gate costs safety | committing every refused proposal and auditing the result | `benchmarks/realtime.py` | 2,156 refusals, 211 fail audit when committed (75 of 612 flash_loan, 136 of 794 scheduler, none in tcp or tool_agent) |
 | No breach over seeds and horizons | horizon sweeps across the four constructed domains | `benchmarks/horizon_sweep.py` | see the paper's Table |
 | Each model's boundary is stated with a case, not sampled | one case per oracle where the model and the system disagree, in each direction | `benchmarks/model_gap.py` | 3 of 3 disagree; no case has both admitting |
@@ -119,5 +120,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.17). Framework repository:
+Bounded Systems*, December 2026 (v3.18). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.

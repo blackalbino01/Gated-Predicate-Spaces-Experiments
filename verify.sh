@@ -68,7 +68,7 @@ count_of() {
 
 echo "== framework =="
 framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-check "tests passed" 250 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+check "tests passed" 252 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
 check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== experiments =="
@@ -216,7 +216,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     check "pages" 9 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.17 "$version"
+check "paper: version" 3.18 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
