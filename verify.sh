@@ -43,6 +43,23 @@ check() {
     fi
 }
 
+pdf_text() {
+    # pdftotext where poppler is installed, pypdf otherwise: the check is about the file, not the tool.
+    if command -v pdftotext > /dev/null 2>&1; then
+        pdftotext "$1" - 2>/dev/null
+    else
+        python3 -c 'import sys, pypdf; r = pypdf.PdfReader(sys.argv[1]); print("\n".join(p.extract_text() or "" for p in r.pages))' "$1" 2>/dev/null
+    fi
+}
+
+pdf_pages() {
+    if command -v pdfinfo > /dev/null 2>&1; then
+        pdfinfo "$1" 2>/dev/null | awk '/^Pages:/ {print $2}'
+    else
+        python3 -c 'import sys, pypdf; print(len(pypdf.PdfReader(sys.argv[1]).pages))' "$1" 2>/dev/null
+    fi
+}
+
 count_of() {
     local found
     found=$(grep -oE "$1" | grep -oE '[0-9]+' | head -1)
@@ -136,6 +153,10 @@ check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | coun
 check "adapters" 4 "$(PYTHONPATH=$FRAMEWORK python3 -m gps domains | wc -l)"
 cap_out=$(python3 benchmarks/capacity_binds.py --ticks 480 --seed 7 2>&1)
 check "capacity: domains where C2 binds" 4 "$(echo "$cap_out" | count_of 'binds +[0-9]+')"
+fork_out=$(python3 benchmarks/cofailure_fork.py --seeds 6 7 8 9 10 --ticks 240 2>&1)
+check "ladder: C3/C4 fork states" 630 "$(echo "$fork_out" | tail -1 | count_of 'forked: [0-9]+')"
+check "ladder: CausalInversion higher" 150 "$(echo "$fork_out" | count_of 'higher 150')"
+check "ladder: CausalInversion lower" 0 "$(echo "$fork_out" | count_of 'lower 0, tied 480')"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
@@ -165,18 +186,17 @@ fi
 echo "== paper =="
 tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
-    pages=$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
-            | tr -cd '\f' | wc -c)
+    pages=$(pdf_pages "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf")
     check "pages" 8 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.13 "$version"
+check "paper: version" 3.14 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$(pwd)/README.md" | head -1 | tr -d 'v')"
 check "pdf: header" "$version" \
-    "$(pdftotext "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" - 2>/dev/null \
+    "$(pdf_text "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" \
         | grep -oE 'v[0-9]+\.[0-9]+' | head -1 | tr -d 'v')"
 fi
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
