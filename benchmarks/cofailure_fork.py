@@ -39,10 +39,10 @@ ARMS = (
 BASELINE = 0  # ActiveAvoidance, the operator the published order gives C3
 
 
-def snapshots(cls, seed: int, ticks: int,
-              projection: bool = False) -> list[tuple[object, object, int, str]]:
+def snapshots(cls, seed: int, ticks: int, projection: bool = False,
+              margin: float = 0.1) -> list[tuple[object, object, int, str]]:
     """States at refusals carrying C3 or C4, tagged by whether both fail."""
-    adapter = cls(seed=seed, projection=projection)
+    adapter = cls(seed=seed, projection=projection, projection_margin=margin)
     gate = SchemaGate(adapter)
     found: list[tuple[object, object, int, str]] = []
     for t in range(ticks):

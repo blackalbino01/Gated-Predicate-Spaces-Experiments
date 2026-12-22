@@ -158,13 +158,21 @@ check "ladder: C3/C4 fork states" 630 "$(echo "$fork_out" | tail -1 | count_of '
 check "ladder: CausalInversion higher" 150 "$(echo "$fork_out" | count_of 'higher 150')"
 check "ladder: CausalInversion lower" 0 "$(echo "$fork_out" | count_of 'lower 0, tied 480')"
 proj_out=$(python3 benchmarks/operator_projection.py 2>&1)
-check "projection: published order" 221 "$(echo "$proj_out" | grep 'published order' | count_of 'order +[0-9]+')"
-check "projection: best order" 226 "$(echo "$proj_out" | grep 'best order' | count_of 'order +[0-9]+')"
-check "projection: distinct outcomes" 9 "$(echo "$proj_out" | grep 'distinct outcomes' | count_of 'outcomes +[0-9]+')"
-check "projection: orders at best" 4 "$(echo "$proj_out" | grep 'orders at best' | count_of 'best +[0-9]+')"
-check "projection: fork states" 497 "$(echo "$proj_out" | count_of 'states +[0-9]+')"
-check "projection: CausalInversion higher" 284 "$(echo "$proj_out" | count_of 'higher +[0-9]+')"
-check "projection: CausalInversion lower" 0 "$(echo "$proj_out" | count_of 'lower +[0-9]+')"
+proj_field() { echo "$proj_out" | sed -n "s/^  $1  //p"; }
+check "projection: classes" "10 10 9 8 2" "$(proj_field 'classes at each reserve')"
+check "projection: published" "221 221 221 221 228" "$(proj_field 'published at each reserve')"
+check "projection: best" "226 226 226 226 228" "$(proj_field 'best at each reserve')"
+check "projection: orders at best" "4 4 16 16 40" "$(proj_field 'best orders at each reserve')"
+check "projection: best orders put C4 first" 4 \
+    "$(proj_field 'reserves where every best order puts C4 first')"
+check "projection: price" "38.77 38.77 38.77 38.77 16.96" "$(proj_field 'price at each reserve')"
+check "projection: forks" "300 294 285 287 179" "$(proj_field 'forks at each reserve')"
+check "projection: CausalInversion higher" "166 166 166 173 0" \
+    "$(proj_field 'CausalInversion above AA at each reserve')"
+check "projection: CausalInversion lower" "0 0 0 0 1" \
+    "$(proj_field 'CausalInversion below AA at each reserve')"
+check "projection: below a state-preserving operator" "68 68 68 67 0" \
+    "$(proj_field 'projection below a state-preserving operator at each reserve')"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
@@ -198,7 +206,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     check "pages" 8 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.15 "$version"
+check "paper: version" 3.16 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
