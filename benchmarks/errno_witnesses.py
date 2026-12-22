@@ -66,6 +66,14 @@ class Witness:
     needs_network: bool = False  # the error is produced by a connect, so it needs a network
 
 
+class PreconditionUnmet(RuntimeError):
+    """This kernel or filesystem cannot produce the constant, and the reason is known.
+
+    Distinct from ``None``, which means the witness ran and did not reproduce: an unmet
+    precondition is reported as environment-dependent, never as agreement.
+    """
+
+
 def _expect(action: Callable[[], object]) -> int | None:
     try:
         action()
@@ -126,10 +134,29 @@ def _text_file_busy(tmp: Path) -> int | None:
     binary = tmp / "sleeper"
     shutil.copy("/bin/sleep", binary)
     binary.chmod(0o755)
-    child = subprocess.Popen([str(binary), "5"])
     try:
-        time.sleep(0.3)
-        return _expect(lambda: open(binary, "w", encoding="utf-8"))
+        child = subprocess.Popen([str(binary), "5"])
+    except OSError as exc:
+        raise PreconditionUnmet(f"cannot execute a copy here: {exc}") from exc
+    try:
+        # ETXTBSY needs the file open for execution. Sleeping a fixed 0.3 s raced the child's
+        # exec on a loaded runner, and an open before exec simply succeeds.
+        for _ in range(500):
+            try:
+                if os.path.realpath(f"/proc/{child.pid}/exe") == os.path.realpath(binary):
+                    break
+            except OSError:
+                pass
+            if child.poll() is not None:
+                raise PreconditionUnmet("the child exited before it executed the copy")
+            time.sleep(0.01)
+        else:
+            raise PreconditionUnmet("the child never reached exec")
+        value = _expect(lambda: open(binary, "w", encoding="utf-8"))
+        if value is None:
+            raise PreconditionUnmet(
+                "this filesystem opens a running binary for writing, so it cannot produce ETXTBSY")
+        return value
     finally:
         child.kill()
         child.wait()
@@ -190,14 +217,22 @@ def _too_many_files(tmp: Path) -> int | None:
 
 def _argument_list_too_long(tmp: Path) -> int | None:
     del tmp
-    run = subprocess.run(
-        [sys.executable, "-c",
-         "import os\ntry:\n    os.execv('/bin/true', ['x'] * 300000)\n"
-         "except OSError as exc:\n    print(exc.errno)\n"],
-        capture_output=True, text=True, check=False,
+    # One argument past MAX_ARG_STRLEN (128 KiB) fails with E2BIG whatever the stack limit is.
+    # The first version passed 300,000 short arguments, which is only E2BIG when ARG_MAX is
+    # small: on a host with a large stack limit it exec'd and returned None.
+    script = (
+        "import os\n"
+        "try:\n"
+        "    os.execv('/bin/true', ['x', 'y' * (1 << 20)])\n"
+        "except OSError as exc:\n"
+        "    print(exc.errno)\n"
     )
+    run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                         check=False)
     out = run.stdout.strip()
-    return int(out) if out.isdigit() else None
+    if out.isdigit():
+        return int(out)
+    raise PreconditionUnmet("the kernel accepted a 1 MiB single argument")
 
 
 # ----------------------------------------------------------------- sockets (C3)
@@ -851,6 +886,8 @@ def run_witness(witness: Witness, tmp: Path, witnessed: set[str] | None = None) 
     work.mkdir()
     try:
         return witness.run(work)
+    except PreconditionUnmet as exc:
+        return f"unavailable: {exc}"
     except Exception as exc:  # noqa: BLE001 - a witness that breaks is itself data
         return f"{type(exc).__name__}: {exc}"[:40]
 
@@ -869,6 +906,7 @@ def main() -> int:
     wrong = 0
     skipped: list[str] = []
     blocked: list[str] = []
+    environment: dict[str, str] = {}
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         for witness in WITNESSES:
@@ -888,6 +926,9 @@ def main() -> int:
             elif witness.needs_network:
                 verdict = "needs outbound network"
                 blocked.append(witness.constant)
+            elif isinstance(obtained, str) and obtained.startswith("unavailable:"):
+                verdict = "environment-dependent"
+                environment[witness.constant] = obtained.removeprefix("unavailable: ").strip()
             else:
                 verdict = "not reproducible here"
             mark = {"syscall": "", "libc": " (libc)", "alias": " (alias)"}[witness.via]
@@ -902,6 +943,9 @@ def main() -> int:
         print(f"{len(blocked)} of {total} need outbound network, absent here: "
               f"{', '.join(blocked)}")
     print(f"{len(witnessed) + len(blocked)} of {total} constants witnessed or network-blocked")
+    for name, reason in environment.items():
+        print(f"{name} is environment-dependent: {reason}")
+    print(f"{len(witnessed) + len(blocked) + len(environment)} of {total} constants accounted for")
     print(f"conditions witnessed: {', '.join(sorted(conditions & buckets_hit))}"
           f" of {', '.join(sorted(conditions))}")
     uncovered = sorted(conditions - buckets_hit)

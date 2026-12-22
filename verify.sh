@@ -86,7 +86,7 @@ experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
 exp_passed=$(echo "$experiments_out" | count_of '[0-9]+ passed')
 exp_skipped=$(echo "$experiments_out" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+')
 exp_skipped=${exp_skipped:-0}
-check "tests accounted for" 233 "$((exp_passed + exp_skipped))"
+check "tests accounted for" 234 "$((exp_passed + exp_skipped))"
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -104,8 +104,10 @@ check "refinement: migrations" 5 "$(echo "$refinement" | count_of '[0-9]+ migrat
 check "refinement: failures" 0 "$(echo "$refinement" | count_of '[0-9]+ preregistration failures')"
 
 witnesses=$(python3 benchmarks/errno_witnesses.py 2>&1)
-check "errno: witnessed or network" 61 \
-    "$(echo "$witnesses" | grep 'witnessed or network-blocked' | count_of '[0-9]+ of [0-9]+')"
+check "errno: accounted for" 61 \
+    "$(echo "$witnesses" | grep 'constants accounted for' | count_of '[0-9]+ of [0-9]+')"
+printf '  %-38s %s\n' "errno: environment-dependent" \
+    "$(echo "$witnesses" | grep -c 'is environment-dependent')"
 check "errno: conditions with no witness" 0 \
     "$(echo "$witnesses" | grep -oE 'conditions with no witness at all: [0-9]+' \
         | grep -oE '[0-9]+')"

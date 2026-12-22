@@ -17,7 +17,7 @@ import pytest
 
 from analysis import errno_causes
 from analysis.errno_map import CAPACITY
-from benchmarks.errno_witnesses import LOOKUP, WITNESSES, run_witness
+from benchmarks.errno_witnesses import LOOKUP, WITNESSES, PreconditionUnmet, Witness, run_witness
 
 CONDITIONS = {"C1", "C2", "C3", "C4", "C5"}
 
@@ -59,8 +59,21 @@ def test_the_constant_is_reproduced_and_bucketed_as_the_scenario_says(witness, o
         pytest.skip("needs CAP_SYS_ADMIN")
     if witness.needs_network and value != getattr(errno, witness.constant, None):
         pytest.skip("needs outbound network, absent on this host")
+    if isinstance(value, str) and value.startswith("unavailable:"):
+        pytest.skip(value.removeprefix("unavailable: "))
     assert value == getattr(errno, witness.constant), f"{witness.constant} -> {value}"
     assert LOOKUP[witness.constant] == witness.scenario
+
+
+def test_an_unmet_precondition_is_reported_and_not_counted_as_agreement(tmp_path):
+    def cannot_run(work):
+        del work
+        raise PreconditionUnmet("this host exposes no such limit")
+
+    witness = Witness(constant="E2BIG", scenario="C3", describe="", run=cannot_run)
+    value = run_witness(witness, tmp_path)
+    assert isinstance(value, str)
+    assert value == "unavailable: this host exposes no such limit"
 
 
 def test_every_condition_has_at_least_one_witness():
