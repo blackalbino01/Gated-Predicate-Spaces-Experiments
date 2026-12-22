@@ -173,6 +173,16 @@ check "projection: CausalInversion lower" "0 0 0 0 1" \
     "$(proj_field 'CausalInversion below AA at each reserve')"
 check "projection: below a state-preserving operator" "68 68 68 67 0" \
     "$(proj_field 'projection below a state-preserving operator at each reserve')"
+rt_out=$(python3 benchmarks/realtime.py 2>&1)
+rt_pair() { echo "$rt_out" | awk -v d="$1" '$1 == d && $3 ~ /^[0-9]+$/ {print $2, $3}'; }
+check "realtime: decisions timed" 4400 "$(echo "$rt_out" | grep 'decisions timed' | count_of 'timed +[0-9]+')"
+check "realtime: refused" 2156 "$(echo "$rt_out" | grep 'refused, all domains' | count_of 'domains +[0-9]+')"
+check "realtime: fail-open harmful" 211 "$(echo "$rt_out" | grep 'break M' | tail -1 | count_of 'M +[0-9]+')"
+check "realtime: tau_stale" 2.0 "$(echo "$rt_out" | awk '$1 == "flash_loan" && $2 == "2.0" {print $2; exit}')"
+check "realtime: flash_loan" "612 75" "$(rt_pair flash_loan)"
+check "realtime: scheduler" "794 136" "$(rt_pair scheduler)"
+check "realtime: tcp" "15 0" "$(rt_pair tcp_congestion)"
+check "realtime: tool_agent" "735 0" "$(rt_pair tool_agent)"
 
 echo "== second vocabulary =="
 http_out=$(python3 benchmarks/vocabulary_http.py 2>&1)
@@ -203,10 +213,10 @@ echo "== paper =="
 tex="$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex"
 if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf" ]; then
     pages=$(pdf_pages "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.pdf")
-    check "pages" 8 "$pages"
+    check "pages" 9 "$pages"
 version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.tex" \
     | head -1 | grep -oE '[0-9]+\.[0-9]+')
-check "paper: version" 3.16 "$version"
+check "paper: version" 3.17 "$version"
 check "readme: framework" "$version" \
     "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
 check "readme: experiments" "$version" \
