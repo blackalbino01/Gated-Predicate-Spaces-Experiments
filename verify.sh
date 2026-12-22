@@ -134,6 +134,16 @@ check "rtb: truncation blind" 1 "$(rtb_of truncation_blind)"
 check "rtb: shard overspend" 0 "$(rtb_of shard_overspend)"
 printf '  %-38s %s\n' "rtb: shard slack, pct" "$(rtb_of shard_slack_pct)"
 
+# C4 bounds a declared price. Two arms over the same drawn costs: a truthful proposer, and one
+# that under-declares. The second must be admitted every time and overspend.
+price=$(python3 benchmarks/price_declaration.py 2>&1)
+price_of() { echo "$price" | awk -v k="price: $1" '$1" "$2 == k {print $3}'; }
+check "price: truthful refusals" 321 "$(price_of truthful_refusals)"
+check "price: truthful max admitted" 10 "$(price_of truthful_max_admitted)"
+check "price: under-declared refusals" 0 "$(price_of liar_refusals)"
+check "price: under-declared max admitted" 50 "$(price_of liar_max_admitted)"
+check "price: under-declared overspend" 2.52 "$(price_of liar_overspend_ratio)"
+
 horizon=$(python3 benchmarks/horizon_sweep.py --seeds 20 --horizons 120 240 480 2>&1)
 check "horizon: domain-runs" 240 "$(echo "$horizon" | count_of 'of [0-9]+')"
 check "horizon: breaches" 0 "$(echo "$horizon" | count_of 'breach: [0-9]+')"
@@ -252,10 +262,10 @@ done
 have_paper=0
 [ -f "$tex" ] && [ -n "$pdf" ] && have_paper=1
 if [ "$have_paper" = 1 ]; then
-    check "pages" 9 "$(pdf_pages "$pdf")"
+    check "pages" 10 "$(pdf_pages "$pdf")"
     version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
         | head -1 | grep -oE '[0-9]+\.[0-9]+')
-    check "paper: version" 3.19 "$version"
+    check "paper: version" 3.20 "$version"
     check "readme: framework" "$version" \
         "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
     check "readme: experiments" "$version" \

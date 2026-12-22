@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.19).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.20).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -61,6 +61,7 @@ rest. Section 4 states what the evidence does not establish.
 | The gate pays for itself in front of a tool loop | 240 ticks, same scripted proposer in three arms: execute-and-retry, gate, gate with TemporalDelay recovery; tokens are the currency, a rejected call costs a round trip | `benchmarks/tool_loop.py` | 26 violations become 0; 644 calls become 240; still pays at 25 tokens per evaluation, not at 50 |
 | The partition is not an artifact of errno | a second, independent failure vocabulary: the 40 failure codes of `http.HTTPStatus`, classified by the same eight buckets, with the falsifier written before the mapping | `benchmarks/vocabulary_http.py` | 0 residue; 23 conditions, 17 exclusions; 9 codes where a second bucket also fits |
 | The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
+| The budget checks a declaration, and a proposer can defeat it | two arms over the same drawn costs: a truthful proposer, and one that declares `min(cost, epsilon_max/2)` | `benchmarks/price_declaration.py` | truthful: 321 refusals, nothing over 10 tokens admitted, 450 spent of a 4,000 budget; under-declared: 0 refusals, 10,095 spent (252% of budget), declared total 1,929 |
 | A domain from outside the paper fits the envelope, and the gate pays | a bidding agent against a campaign budget a human moves; 200,000 ticks at 200 Hz, 180 planted overspends, 10 budget excursions | `benchmarks/rtb_adapter.py` | p99 1.543 ms against a 5.000 ms budget; 190 of 190 breaches refused with 0 false refusals and $9,288.72 not spent; FrameClock 20/20 on moved ticks against the digest's 10/20; a mutated log entry caught, a truncated one only by the anchor |
 
 The witness count is a limit of the platform, not of the method. Constants such as
@@ -191,5 +192,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.19). Framework repository:
+Bounded Systems*, December 2026 (v3.20). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.
