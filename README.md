@@ -61,11 +61,61 @@ rest. Section 4 states what the evidence does not establish.
 | The gate pays for itself in front of a tool loop | 240 ticks, same scripted proposer in three arms: execute-and-retry, gate, gate with TemporalDelay recovery; tokens are the currency, a rejected call costs a round trip | `benchmarks/tool_loop.py` | 26 violations become 0; 644 calls become 240; still pays at 25 tokens per evaluation, not at 50 |
 | The partition is not an artifact of errno | a second, independent failure vocabulary: the 40 failure codes of `http.HTTPStatus`, classified by the same eight buckets, with the falsifier written before the mapping | `benchmarks/vocabulary_http.py` | 0 residue; 23 conditions, 17 exclusions; 9 codes where a second bucket also fits |
 | The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
+| A domain from outside the paper fits the envelope, and the gate pays | a bidding agent against a campaign budget a human moves; 200,000 ticks at 200 Hz, 180 planted overspends, 10 budget excursions | `benchmarks/rtb_adapter.py` | p99 1.543 ms against a 5.000 ms budget; 190 of 190 breaches refused with 0 false refusals and $9,288.72 not spent; FrameClock 20/20 on moved ticks against the digest's 10/20; a mutated log entry caught, a truncated one only by the anchor |
 
 The witness count is a limit of the platform, not of the method. Constants such as
 `ENOSTR`, `ESTALE` and `EXFULL` are not producible on Linux by any scenario, and the paper
 names them rather than inventing witnesses. The audit exists so that no constant is left
 unexamined when it cannot be left unexamined by running.
+
+### A real-time domain: the RTB adapter
+
+`benchmarks/rtb_adapter.py` is the first domain built outside the paper's four constructed ones,
+chosen because its decision rate sits near the measured ceiling and because nothing else enforces
+its invariant at decision time. A bidding agent commits bids in integer cents against a campaign
+budget that a human moves without notice. The file imports `DomainAdapter` and nothing else from
+the framework, which tests the schema claim rather than describing it.
+
+200,000 ticks at 200 Hz per shard, budget `tau/(2R)` = 5.000 ms:
+
+| claim | measured |
+|---|---|
+| envelope | p50 1.034 ms, p99 1.543 ms, p999 2.097 ms, max 49.603 ms; 5 of 200,000 decisions over budget (0.0025%); p99 by block 1.715 / 1.412 / 1.507, so no drift |
+| prevention | 190 planted breaches, 190 refused, 0 admitted, 0 false refusals, $9,288.72 of overspend not spent |
+| exact boundary | a bid spending the budget to the last cent is admitted; one cent past it is not |
+| attribution | 20 decisions where the frame had moved: FrameClock 20/20, digest 10/20 |
+| audit | 200,000 records verify; one mutated entry caught; a truncated log is invisible to `verify()` and caught only by the stored anchor |
+| cost | $8.6e-9 per decision at $0.03/core-hour; with no false refusals the gate pays for any breach costing more than a refusal, and would absorb ~1.9e8 false refusals at $1,000 against $0.001 |
+
+Three qualifiers belong with those numbers, or the table misleads.
+
+*The maximum is the operational figure, not the p99.* p99 at 3.2x margin says the gate is
+comfortable. A 49.6 ms stall at 200 Hz is ten missed ticks, and five occurred. A gate absent for
+ten ticks is a fail-open or a fail-closed decision rather than a measurement; the fail-open
+accounting elsewhere in this README (2,156 refusals, 211 harmful) is the precedent for pricing it.
+
+*The digest's overall score is 99.995%, and that is the number that hides the result.* On the 20
+decisions where the frame had actually moved, the digest is right half the time and the clock is
+right every time. The mechanism is the one the paper names: a cut and a restore return the budget
+to the digest it held at the last commit, so the digest reports no move while two moves happened.
+Twenty moved ticks is a thin denominator: this establishes that the mechanism fires, not its rate.
+
+*Exactness is a property of the model, not of the domain.* Integer cents in one shard make
+`spend + bid <= budget` exact in both directions. Committed spend in a real deployment is
+aggregated across exchanges, where the boundary is fuzzy. That is the residue, and its cost is
+measured below.
+
+### The sharding residue
+
+The gate decides in one process and refuses concurrency, so the shard is the unit of enforcement.
+Partitioning the cap, `spend_shard <= cap / S`, removes overspend by construction: no combination
+of shard outcomes can exceed the cap. It is paid for in utilisation. Four shards with demand drawn
+unevenly (0.25x to 4.0x) realise $487,690.11 of $500,000.00, **slack 2.46%**, with 2,348 ticks
+refused while the campaign as a whole still had headroom.
+
+Slack is `1 - realised / total` and depends on how unevenly demand falls, so quote it with the
+demand model or not at all: with identical shards the same code reports near-zero slack and proves
+nothing about the cost of partitioning.
 
 ---
 
@@ -131,6 +181,10 @@ remount a filesystem. Without it they skip, and the suite reports which.
   inside these boundaries, which is why they report zero.
 - **Refinement is tested on one schema.** Five migrations on sqlite. It is a real schema and
   a real engine, not a survey.
+- **The RTB trace is one shard with exact spend.** It does not model committed spend aggregated
+  across exchanges, the gap between a bid and the clearing price, or a frame change that arrives
+  and reverses between two observations. The partition removes overspend by construction and pays
+  in slack; what it cannot do is make the shard see what another shard spent.
 
 ---
 

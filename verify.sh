@@ -113,6 +113,27 @@ check "errno: conditions with no witness" 0 \
         | grep -oE '[0-9]+')"
 check "errno: not reproducible" 0 "$(echo "$witnesses" | grep -c 'not reproducible here')"
 
+# The RTB trace at 2,000 ticks: the structural claims only. Latency is measured and printed
+# but never pinned, because it is a property of the machine, and a 2,000-sample p99 would
+# not catch the tail the full run reports.
+rtb=$(python3 benchmarks/rtb_adapter.py --quick 2>&1)
+rtb_of() { echo "$rtb" | awk -v k="rtb: $1" '$1" "$2 == k {print $3}'; }
+check "rtb: breaches" 13 "$(rtb_of breaches)"
+check "rtb: refused" 13 "$(rtb_of refused)"
+check "rtb: admitted breach" 0 "$(rtb_of admitted_breach)"
+check "rtb: false refusals" 0 "$(rtb_of false_refusals)"
+check "rtb: exact boundary" 1 "$(rtb_of boundary_ok)"
+check "rtb: moved ticks" 6 "$(rtb_of moved)"
+check "rtb: clock right on moved" 6 "$(rtb_of clock_right_moved)"
+# Pinned as a regression test on a negative result: if the digest ever matches the clock
+# here, the reason to keep a clock has gone and the claim needs re-deriving.
+check "rtb: digest right on moved" 3 "$(rtb_of digest_right_moved)"
+check "rtb: log intact" 1 "$(rtb_of log_intact)"
+check "rtb: tamper caught" 1 "$(rtb_of tamper_caught)"
+check "rtb: truncation blind" 1 "$(rtb_of truncation_blind)"
+check "rtb: shard overspend" 0 "$(rtb_of shard_overspend)"
+printf '  %-38s %s\n' "rtb: shard slack, pct" "$(rtb_of shard_slack_pct)"
+
 horizon=$(python3 benchmarks/horizon_sweep.py --seeds 20 --horizons 120 240 480 2>&1)
 check "horizon: domain-runs" 240 "$(echo "$horizon" | count_of 'of [0-9]+')"
 check "horizon: breaches" 0 "$(echo "$horizon" | count_of 'breach: [0-9]+')"
