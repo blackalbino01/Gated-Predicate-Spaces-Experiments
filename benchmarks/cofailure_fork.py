@@ -39,9 +39,10 @@ ARMS = (
 BASELINE = 0  # ActiveAvoidance, the operator the published order gives C3
 
 
-def snapshots(cls, seed: int, ticks: int) -> list[tuple[object, object, int, str]]:
+def snapshots(cls, seed: int, ticks: int,
+              projection: bool = False) -> list[tuple[object, object, int, str]]:
     """States at refusals carrying C3 or C4, tagged by whether both fail."""
-    adapter = cls(seed=seed)
+    adapter = cls(seed=seed, projection=projection)
     gate = SchemaGate(adapter)
     found: list[tuple[object, object, int, str]] = []
     for t in range(ticks):
@@ -90,6 +91,8 @@ def main() -> int:
     ap.add_argument("--ticks", type=int, default=240)
     ap.add_argument("--horizon", type=int, default=10)
     ap.add_argument("--fixed", choices=("delay", "avoid", "invert"), default="delay")
+    ap.add_argument("--projection", action="store_true",
+                    help="implement ActiveAvoidance's projection step instead of a bare reject")
     args = ap.parse_args()
     fixed = {"delay": RoutingMode.TEMPORAL_DELAY, "avoid": RoutingMode.ACTIVE_AVOIDANCE,
              "invert": RoutingMode.CAUSAL_INVERSION}[args.fixed]
@@ -98,14 +101,16 @@ def main() -> int:
         per_domain: dict[str, list[tuple[int, int, int]]] = {}
         for cls in ADAPTERS:
             for seed in args.seeds:
-                for state, ev, t, k in snapshots(cls, seed, args.ticks):
+                for state, ev, t, k in snapshots(cls, seed, args.ticks, args.projection):
                     if k != kind:
                         continue
                     scores = tuple(arm(state, ev, mode, t, args.horizon, fixed) for _, mode in ARMS)
                     per_domain.setdefault(cls.name, []).append(scores)
         total = sum(len(v) for v in per_domain.values())
+        proj = "projecting" if args.projection else "reject-only"
         print(f"\nfork at refusals carrying {label}: {total} states, {args.horizon} ticks after "
-              f"the intervention, then {fixed.name.lower()} for later refusals")
+              f"the intervention, then {fixed.name.lower()} for later refusals "
+              f"(ActiveAvoidance {proj})")
         if not total:
             continue
         head = "".join(f"{name[:10]:>11}" for name, _ in ARMS)

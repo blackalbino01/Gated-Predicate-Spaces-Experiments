@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.14).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.15).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -37,6 +37,7 @@ and skip without it, saying so.
 | Every constant is audited | the kernel's one-line cause for each constant, checked against its bucket; the capacity family must match the kernel's wording | `analysis/errno_causes.py` | 133 of 133 audited; 0 unexplained disagreements, 2 adjudicated |
 | The ladder order is a choice, not a derivation | coordinate ascent on train seeds 1--3, then held-out seeds 6--10 at 120 and 240 ticks | `benchmarks/ladder_search.py` | order holds on unseen seeds; the gain is price per act |
 | The order matters only through `C4`'s position | 120 permutations at two horizons, then a fork of the same state at every `C3`/`C4` refusal with each operator applied to a copy | `benchmarks/ladder_order.py`, `benchmarks/cofailure_fork.py` | 226 iff `C4` precedes both `C1` and `C3`; on 630 forks `CausalInversion` admits more later acts in 150 and fewer in none, and the other three operators are state-preserving |
+| The two-class structure belongs to the adapters | the same sweep with `ActiveAvoidance`'s projection step implemented (`projection=True`) | `benchmarks/operator_projection.py` | nine classes, published 221, best 226 from four orders; the recommendation survives, the structure does not |
 | No breach over seeds and horizons | horizon sweeps across the four constructed domains | `benchmarks/horizon_sweep.py` | see the paper's Table |
 | Each model's boundary is stated with a case, not sampled | one case per oracle where the model and the system disagree, in each direction | `benchmarks/model_gap.py` | 3 of 3 disagree; no case has both admitting |
 | A breach is attributable to the frame rather than to the act | planted traces with shifts, errors, benign moves and the case that separates them; three attribution rules scored against labels the rules cannot see | `benchmarks/frame_shift.py` | digest 1.00 precision / 0.98 recall; epoch exact; the nearby-shift rule misattributes 148 errors |
@@ -116,5 +117,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.14). Framework repository:
+Bounded Systems*, December 2026 (v3.15). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.
