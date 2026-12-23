@@ -11,20 +11,16 @@
 #
 # Nothing here reaches the network, reads a clock for a decision, or starts a thread.
 #
-# The paper's status table lists seventeen claims. Each one below is covered by a check named
-# after it, or by a test in the framework suite whose count is itself checked:
+# The paper's status table lists its claims; each is covered below by a check whose name says which
+# claim it checks, or by a test in the framework suite. The rows whose method is "tested" are covered
+# by the suite, and the suite's own collection is checked, so a test file that stops importing fails
+# rather than silently shrinking the evidence. The numbered map that used to sit here was itself a
+# hand-maintained cross-reference to a table that grew, and it went stale twice: it named eighteen
+# rows for a table that already had twenty-one, and carried the C2/capacity conflation corrected at
+# 3.24. A comment that has to be renumbered is the same failure the paper's prose guard exists to
+# catch, so it is gone rather than updated.
 #
-#   528  no clock read ............ framework tests        537  capacity conjunct, 4 regions framework tests
-#   529  P(p) decides ............. framework tests        538  1,050 probes ............... false positives: *
-#   530  middleware executes ...... framework tests        539  three cases ................ model gap: *
-#   531  frame stability .......... frame shift: *         540  20 seeds x 3 horizons ...... horizon: *
-#   532  C2 / TCP / live pipe ..... live pipe: *           541  ladder ..................... ladder: *
-#   533  refinement (i)-(ii) ....... framework tests        542  observation decided ........ framework tests
-#   534  refinement on schema ...... refinement: *          543  40 codes, residue zero ..... http: *
-#   535  partitions 133 / 40 ...... errno audit: *, http: * 544 340 planted breaches ....... frame shift: *
-#   536  61 witnesses / 133 audit .. errno: *, errno audit: * 545 break-even 25 .............. tool loop: *
-#
-# The TCP queue simulation behind row 532 is a framework test (`test_tcp_conformance`), not a
+# The TCP queue simulation is a framework test (`test_tcp_conformance`), not a
 # benchmark: the lead time is an assertion, not a report.
 
 cd "$(dirname "$0")" || exit 1
@@ -146,6 +142,9 @@ check "rtb: digest right on moved" 3 "$(rtb_of digest_right_moved)"
 check "rtb: log intact" 1 "$(rtb_of log_intact)"
 check "rtb: tamper caught" 1 "$(rtb_of tamper_caught)"
 check "rtb: truncation blind" 1 "$(rtb_of truncation_blind)"
+check "rtb: an anchor catches truncation" 1 "$(rtb_of anchor_catches)"
+check "rtb: log records (paper prints 2,000)" 2000 "$(rtb_of records)"
+check "rtb: tamper position (paper prints 1,000)" 1000 "$(rtb_of tamper_at)"
 check "rtb: shard overspend" 0 "$(rtb_of shard_overspend)"
 printf '  %-38s %s\n' "rtb: shard slack, pct" "$(rtb_of shard_slack_pct)"
 
