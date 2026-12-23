@@ -35,7 +35,7 @@ rest. The Limitations section states what the evidence does not establish.
 | `oracles/` | systems that already decide, used as authorities: the kernel's permission check (`C3`), GNU make's staleness rule (`C1`), `RLIMIT_FSIZE` (capacity), `sqlite3` (an independent decision procedure), z3's resource limit (`C4`) |
 | `analysis/` | the errno map (133 constants into eight buckets: five conditions, three exclusions), the audit of that map against the kernel's own wording, the inference and invariant-term analyses |
 | `benchmarks/` | the four evidence runs the paper cites: false-positive sweep, refinement on a real schema, errno witnesses, plus horizon, ladder, rate and second-vocabulary studies |
-| `tests/` | 233 tests over all of the above |
+| `tests/` | the suite over all of the above |
 | `examples/` | `observe_capacity.py`, the observation example |
 | `verify.sh` | one command that re-derives every number the paper states |
 
@@ -77,7 +77,10 @@ its invariant at decision time. A bidding agent commits bids in integer cents ag
 budget that a human moves without notice. The file imports `DomainAdapter` and nothing else from
 the framework, which tests the schema claim rather than describing it.
 
-200,000 ticks at 200 Hz per shard, budget `tau/(2R)` = 5.000 ms:
+The adapter's default is 200,000 ticks; this table is that run. The paper reports the shorter
+run, `--quick` (2,000 ticks at 200 Hz, budget `tau/(2R)` = 5.000 ms), because that is the one
+`verify.sh` pins -- the numbers below are a hundredfold scale-up of the same adapter and nothing
+in the gate repeats them:
 
 | claim | measured |
 |---|---|
@@ -148,7 +151,7 @@ ablation and the two long sweeps when you are iterating rather than checking.
 Individually:
 
 ```bash
-python -m pytest -q                       # 233 tests, ~26 s
+python -m pytest -q                       # the suite, ~26 s
 python benchmarks/false_positive_hunt.py  # 1050 probes, 0 disagreements
 python benchmarks/sqlite_refinement.py    # 5 migrations
 python benchmarks/errno_witnesses.py      # 61 of 133, by scenario
