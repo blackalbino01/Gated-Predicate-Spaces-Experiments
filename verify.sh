@@ -283,6 +283,14 @@ if [ "$have_paper" = 1 ]; then
     version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\..*/\1/p' "$FRAMEWORK/pyproject.toml" | head -1)
     check "paper: version" "$version" \
         "$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" | head -1 | grep -oE '[0-9]+\.[0-9]+')"
+    # The numbers the paper prints are generated from these pins, so a benchmark that moves and a
+    # paper that does not is reported here instead of being noticed by a reader.
+    if python3 benchmarks/paper_facts.py --check "$FRAMEWORK/docs/src/facts.tex" > /dev/null 2>&1; then
+        printf '  %-38s %s\n' "paper: facts current" ok
+    else
+        printf '  %-38s %s   EXPECTED %s\n' "paper: facts current" stale "regenerate: paper_facts.py --write"
+        failures=$((failures + 1))
+    fi
     check "paper: complete" "present" \
         "$(pdf_text "$pdf" | grep -qi 'An Introduction to Cybernetics' && echo present || echo absent)"
     printf '  %-38s %s\n' "pages (information)" "$(pdf_pages "$pdf")"
