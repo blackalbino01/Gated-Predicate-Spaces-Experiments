@@ -263,6 +263,14 @@ check "anchor: stale commits" 0 "$(anchor_of stale)"
 check "anchor: false refusals" 0 "$(anchor_of false)"
 check "anchor: control admitted" 400 "$(anchor_of control)"
 
+gap_out=$(python3 benchmarks/anchor_vs_model_gap.py 2>&1)
+gap_of() { echo "$gap_out" | awk -v k="anchor: $1" '$1" "$2 == k {print $NF}'; }
+check "anchor: gaps" 3 "$(gap_of gaps)"
+check "anchor: explained" 0 "$(gap_of explained)"
+check "anchor: vocabulary" 2 "$(gap_of vocabulary)"
+check "anchor: unread" 1 "$(gap_of unread)"
+check "anchor: caught" 1 "$(gap_of caught)"
+
 echo "== paper figures =="
 # verify_paper.py reads the .tex and compares every printed figure with the code, including
 # the routing table. The full run includes the 640-run ablation and takes about eight minutes,

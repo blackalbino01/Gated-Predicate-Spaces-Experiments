@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.27).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.28).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -59,6 +59,7 @@ rest. The Limitations section states what the evidence does not establish.
 | Each model's boundary is stated with a case, not sampled | one case per oracle where the model and the system disagree, in each direction | `benchmarks/model_gap.py` | 3 of 3 disagree; no case has both admitting |
 | A breach is attributable to the frame rather than to the act | planted traces with shifts, errors, benign moves and the case that separates them; three attribution rules scored against labels the rules cannot see | `benchmarks/frame_shift.py` | digest 1.00 precision / 0.98 recall; epoch exact; the nearby-shift rule misattributes 148 errors |
 | The gate pays for itself in front of a tool loop | 240 ticks, same scripted proposer in three arms: execute-and-retry, gate, gate with TemporalDelay recovery; tokens are the currency, a rejected call costs a round trip | `benchmarks/tool_loop.py` | 26 violations become 0; 644 calls become 240; still pays at 25 tokens per evaluation, not at 50 |
+| An anchor does not explain a model gap | for each gap the model-gap run records, read the model's fields, take the anchor, re-read at commit, and classify by field sets; a control moves a file's mode between read and commit | `benchmarks/anchor_vs_model_gap.py` | 3 gaps, 0 explained by a move, 2 vocabulary and 1 unread field, control caught |
 | `C1` can be decided rather than defaulted to | a decision carries the digest of the fields it read; the world is digested again at commit, over 400 decisions with a known move schedule and a control that never moves | `benchmarks/anchor_check.py` | 37 moved, 37 refused, 0 stale commits, 0 false refusals, 400 of 400 admitted in the control |
 | The partition is not an artifact of errno | a second, independent failure vocabulary: the 40 failure codes of `http.HTTPStatus`, classified by the same eight buckets, with the falsifier written before the mapping | `benchmarks/vocabulary_http.py` | 0 residue; 23 conditions, 17 exclusions; 9 codes where a second bucket also fits |
 | The naive capacity identity fails exactly at the filesystem reservation | `used + free = total` against `statvfs` on a real filesystem; the deficit must equal the reserved block count | `tests/test_capacity_observation.py` | deficit equals the reservation exactly (16,777,216 bytes on the development machine) |
@@ -196,5 +197,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.27). Framework repository:
+Bounded Systems*, December 2026 (v3.28). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.

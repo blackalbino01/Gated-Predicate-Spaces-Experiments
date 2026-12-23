@@ -34,6 +34,8 @@ FACTS: dict[str, str] = {
     "rtb: tamper position (paper prints 1,000)": "RtbTamperAt",
     "anchor: decisions": "AnchorDecisions",
     "anchor: moved": "AnchorMoved",
+    "anchor: gaps": "AnchorGaps",
+    "anchor: explained": "AnchorExplained",
 }
 
 
