@@ -11,7 +11,7 @@ Seven buckets, five of which are the conditions:
     C1  the snapshot or the link is stale        coupling lost
     C2  the system cannot proceed at the world's rate
     C3  the transition leaves the invariant region (capacity included)
-    C4  the deliberation itself is unaffordable
+    C4  the work the act requires exceeds the budget it is allotted
     C5  the operation was interrupted, or cannot be undone
 
 and two named exclusions, which are not conditions because they are not about

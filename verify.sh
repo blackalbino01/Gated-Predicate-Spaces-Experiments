@@ -101,6 +101,8 @@ else
     printf '  %-38s %s (>= %s defined)\n' "tests accounted for" "$((exp_passed + exp_skipped))" "$exp_defined"
 fi
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
+check "errno map: no retired vocabulary" 0 \
+    "$(grep -cE 'deliberation|cost of deciding' analysis/errno_map.py)"
 
 echo "== benchmarks =="
 hunt=$(python3 benchmarks/false_positive_hunt.py 2>&1)
@@ -208,7 +210,7 @@ check "tool loop: break-even" 25 "$(echo "$tl" | grep 'gated: break-even' | coun
 
 check "adapters" 4 "$(PYTHONPATH="${FRAMEWORK}${PYTHONPATH:+:$PYTHONPATH}" python3 -m gps domains | wc -l)"
 cap_out=$(python3 benchmarks/capacity_binds.py --ticks 480 --seed 7 2>&1)
-check "capacity: domains where C2 binds" 4 "$(echo "$cap_out" | count_of 'binds +[0-9]+')"
+check "C2 binds: domains (C2 is not capacity)" 4 "$(echo "$cap_out" | count_of 'binds +[0-9]+')"
 fork_out=$(python3 benchmarks/cofailure_fork.py --seeds 6 7 8 9 10 --ticks 240 2>&1)
 check "ladder: C3/C4 fork states" 630 "$(echo "$fork_out" | tail -1 | count_of 'forked: [0-9]+')"
 check "ladder: CausalInversion higher" 150 "$(echo "$fork_out" | count_of 'higher 150')"

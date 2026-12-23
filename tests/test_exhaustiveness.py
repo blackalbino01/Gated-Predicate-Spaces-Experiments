@@ -54,9 +54,9 @@ def test_the_boundary_condition_dominates():
 
 
 def test_c4_is_almost_absent():
-    """The finding: the OS budgets actions (C3) but almost never budgets deliberation.
+    """The finding: the OS bounds actions (C3) but rarely prices one (C4).
 
-    Exactly one constant out of 133 is a deliberation-budget failure. Four conditions
+    Exactly one constant out of 133 is a price-budget failure. Four conditions
     are found in nature; `C4` has to be installed. That is why a bound on `ε` is a
     design decision rather than an observation.
     """
