@@ -1,7 +1,7 @@
 # gps-experiments
 
 Evidence for *Gated Predicate Spaces: Five Conditions for Admissible Action in Bounded
-Systems* (Hussaini Muhammad Auwal, December 2026, v3.22).
+Systems* (Hussaini Muhammad Auwal, December 2026, v3.23).
 
 The framework repository holds the mechanism. This one holds the oracles it is tested
 against, the pre-registrations, the exhaustiveness checks and the numbers the paper prints.
@@ -192,5 +192,5 @@ remount a filesystem. Without it they skip, and the suite reports which.
 ## 5. Reference
 
 Hussaini Muhammad Auwal, *Gated Predicate Spaces: Five Conditions for Admissible Action in
-Bounded Systems*, December 2026 (v3.22). Framework repository:
+Bounded Systems*, December 2026 (v3.23). Framework repository:
 <https://github.com/blackalbino01/Gated-Predicate-Spaces>.

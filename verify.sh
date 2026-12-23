@@ -265,7 +265,7 @@ if [ "$have_paper" = 1 ]; then
     check "pages" 10 "$(pdf_pages "$pdf")"
     version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
         | head -1 | grep -oE '[0-9]+\.[0-9]+')
-    check "paper: version" 3.22 "$version"
+    check "paper: version" 3.23 "$version"
     check "readme: framework" "$version" \
         "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
     check "readme: experiments" "$version" \
