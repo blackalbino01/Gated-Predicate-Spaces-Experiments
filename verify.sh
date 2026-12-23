@@ -75,7 +75,7 @@ count_of() {
 echo "== framework =="
 if [ "$have_framework" = 1 ]; then
     framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-    check "tests passed" 256 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+    check "tests passed" 257 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
     check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 else
     printf '  %-38s %s\n' "framework tests" "skipped (no checkout at $FRAMEWORK)"
