@@ -36,6 +36,8 @@ FACTS: dict[str, str] = {
     "anchor: moved": "AnchorMoved",
     "anchor: gaps": "AnchorGaps",
     "anchor: explained": "AnchorExplained",
+    "anchor: vocabulary": "AnchorVocabulary",
+    "anchor: unread": "AnchorUnread",
 }
 
 
