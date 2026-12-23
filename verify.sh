@@ -14,7 +14,7 @@
 # The paper's status table lists seventeen claims. Each one below is covered by a check named
 # after it, or by a test in the framework suite whose count is itself checked:
 #
-#   528  no clock read ............ framework tests        537  capacity law, four domains . capacity: C2 binds
+#   528  no clock read ............ framework tests        537  capacity conjunct, 4 regions framework tests
 #   529  P(p) decides ............. framework tests        538  1,050 probes ............... false positives: *
 #   530  middleware executes ...... framework tests        539  three cases ................ model gap: *
 #   531  frame stability .......... frame shift: *         540  20 seeds x 3 horizons ...... horizon: *
@@ -75,7 +75,7 @@ count_of() {
 echo "== framework =="
 if [ "$have_framework" = 1 ]; then
     framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-    check "tests passed" 252 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+    check "tests passed" 256 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
     check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 else
     printf '  %-38s %s\n' "framework tests" "skipped (no checkout at $FRAMEWORK)"
@@ -265,7 +265,7 @@ if [ "$have_paper" = 1 ]; then
     check "pages" 10 "$(pdf_pages "$pdf")"
     version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
         | head -1 | grep -oE '[0-9]+\.[0-9]+')
-    check "paper: version" 3.23 "$version"
+    check "paper: version" 3.24 "$version"
     check "readme: framework" "$version" \
         "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
     check "readme: experiments" "$version" \
