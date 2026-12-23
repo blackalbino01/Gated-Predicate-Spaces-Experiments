@@ -23,7 +23,7 @@ because a shift is nearby.
 
 Falsifier, written before the run. If the paper rule's precision on the shift class is at or
 below 0.75, the commit position does not separate the two in practice and the attribution in
-Section 6 is decorative. If it is no better than the window rule, the commit position is doing
+the paper's measurement section is decorative. If it is no better than the window rule, the commit position is doing
 no work and the simpler rule should be preferred.
 """
 

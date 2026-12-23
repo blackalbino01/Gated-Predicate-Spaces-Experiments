@@ -7,7 +7,7 @@ climbed mapping beats the best total order by 1.5% of commits at half the price 
 
 The order comparison that the paper relies on passes the check, and these tests keep it
 passing. If a future change makes the C4-first gain arithmetic rather than work, the paper's
-Section 4.2 sentence stops being true and this fails first.
+ladder sentence stops being true and this fails first.
 """
 
 from __future__ import annotations

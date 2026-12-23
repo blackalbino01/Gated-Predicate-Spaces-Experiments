@@ -99,6 +99,10 @@ fi
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 check "errno map: no retired vocabulary" 0 \
     "$(grep -cE 'deliberation|cost of deciding' analysis/errno_map.py)"
+# The split the README states and the paper summarises: how many of the vocabulary fall under a
+# condition at all, and how many are exclusions.
+check "errno: under a condition" 104 \
+    "$(python3 -c "import analysis.errno_map as m; print(sum(len(v) for k, v in m.BUCKETS.items() if k.startswith('C')))")"
 
 echo "== benchmarks =="
 hunt=$(python3 benchmarks/false_positive_hunt.py 2>&1)
@@ -291,6 +295,17 @@ if [ "$have_paper" = 1 ]; then
         printf '  %-38s %s   EXPECTED %s\n' "paper: facts current" stale "regenerate: paper_facts.py --write"
         failures=$((failures + 1))
     fi
+    # The other direction: every number the gate produces must be one the paper states, or be
+    # declared as a counter the paper does not print. Without this, a benchmark could move and the
+    # paper keep a number nothing produces.
+    if python3 benchmarks/paper_facts.py --check-paper "$tex" > /tmp/facts_paper.$$ 2>&1; then
+        printf '  %-38s %s\n' "paper: states every gate number" ok
+    else
+        printf '  %-38s %s\n' "paper: states every gate number" "MISSING"
+        sed 's/^/      /' /tmp/facts_paper.$$
+        failures=$((failures + 1))
+    fi
+    rm -f /tmp/facts_paper.$$
     check "paper: complete" "present" \
         "$(pdf_text "$pdf" | grep -qi 'An Introduction to Cybernetics' && echo present || echo absent)"
     printf '  %-38s %s\n' "pages (information)" "$(pdf_pages "$pdf")"
@@ -308,7 +323,7 @@ if [ -f "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log" ]; then
         "$(grep -c '^Overfull' "$FRAMEWORK/docs/src/Gated_Predicate_Spaces.log")"
 fi
 if [ -f "$tex" ]; then
-    # A hardcoded "Section 4" rots when a section is inserted; a \ref cannot.
+    # A hardcoded section number rots when a section is inserted; a \\ref cannot.
     check "paper: literal section refs" 0 "$(grep -cE 'Section[~ ][0-9]' "$tex")"
     check "paper: dangling refs" 0 "$(python3 - "$tex" <<'PYEOF'
 import re, sys

@@ -24,7 +24,7 @@ pip install -e ../gated-predicate-spaces -e ".[test,pdf]"
 
 `verify.sh` exits non-zero when any number the paper prints has moved. With only this
 repository checked out it runs what it can, says what it skipped, and tells you how to get the
-rest. Section 4 states what the evidence does not establish.
+rest. The Limitations section states what the evidence does not establish.
 
 ---
 

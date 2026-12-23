@@ -20,8 +20,8 @@ whether that extra expressiveness buys anything real.
     P3. Violations stay at 0 for both.
 
     Falsifier for the ladder form: P2 fails, i.e. the mapping beats the best order by more
-    than 2% on data it was not fitted to. Then Section 3.3 should describe a mapping and not
-    an order.
+    than 2% on data it was not fitted to. Then the paper's section on the four operators should
+    describe a mapping and not an order.
 
     A mapping fitted over the occurring subsets on four domains is a large model for a small
     system, so the held-out seeds are the whole value of this run. A train-only gain is noise

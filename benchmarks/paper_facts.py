@@ -60,10 +60,61 @@ def render(mapping: dict[str, str] = FACTS, path: Path = PINS) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Pins whose number the paper does not state, each with the reason. The gate requires every numeric
+# pin to be either printed in the paper or listed here, so a claim cannot quietly stop being made.
+NOT_IN_PAPER: dict[str, str] = {
+    # The paper states these as complements: the digest's three misses of 340, the scheduler's 142
+    # of 367, and the real-time section's tick count with its percentiles. Printing the success
+    # count as well would restate the same measurement twice.
+    "frame shift: digest attributed": "paper states the misses (3 of 340), not the hits",
+    "frame shift: scheduler digest": "paper states the misses (142 of 367), not the hits",
+    "realtime: decisions timed": "paper states ticks and percentiles, not the decision count",
+    "errno: under a condition": "the paper states 61 reproduced and 133 audited; the 104/29 split is the README's",
+}
+
+
+def _normalise(text: str) -> str:
+    """LaTeX writes 2{,}000 or 2,156; the pins write 2000 and 2156."""
+    text = text.replace("{,}", "").replace("\\%", "%")
+    return re.sub(r"(?<=\d),(?=\d)", "", text)
+
+
+def _forms(value: str) -> list[str]:
+    """The ways one measurement can be written: as a ratio or as a percentage, with or without .0."""
+    flat = _normalise(value)
+    forms = [flat]
+    if re.fullmatch(r"\d+\.\d+", flat):
+        forms.append(flat.rstrip("0").rstrip("."))
+        if float(flat) <= 5:
+            forms.append(str(int(round(float(flat) * 100))))
+    return forms
+
+
+def check_paper(tex: Path, path: Path = PINS) -> int:
+    """Every numeric pin is printed in the paper, or declared absent.
+
+    This is the direction that was missing: the pins asserted what the benchmarks produce, and
+    the paper printed whatever it liked. A benchmark that moves now leaves the paper stating a
+    number nothing produces, and this reports it by name.
+    """
+    body = _normalise(tex.read_text())
+    missing = []
+    for label, value in pins(path).items():
+        if label in NOT_IN_PAPER or label in FACTS:
+            continue
+        forms = [f for f in _forms(value) if re.fullmatch(r"\d+(\.\d+)?", f) and f not in {"0", "1"}]
+        if forms and not any(re.search(rf"(?<!\d){re.escape(f)}(?!\d)", body) for f in forms):
+            missing.append((label, value))
+    for label, value in missing:
+        print(f"  the paper does not state {value}: {label}", file=sys.stderr)
+    return 1 if missing else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--write", type=Path, help="write the generated file")
     ap.add_argument("--check", type=Path, help="exit non-zero when the file is not current")
+    ap.add_argument("--check-paper", type=Path, help="exit non-zero when a pin is absent from the paper")
     args = ap.parse_args(argv)
     text = render()
 
@@ -77,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
                   f"run python3 benchmarks/paper_facts.py --write {args.check}", file=sys.stderr)
             return 1
         print(f"current: {args.check} ({len(FACTS)} facts)")
+    if args.check_paper:
+        return check_paper(args.check_paper)
     return 0
 
 

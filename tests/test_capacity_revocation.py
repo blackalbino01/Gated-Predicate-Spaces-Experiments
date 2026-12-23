@@ -11,7 +11,7 @@ The adapter now floors capacity at the queue already accepted. Breach rate: 0 of
 
 What the fix does not address, and what these tests keep visible: no condition constrains the
 world moving the parameters of an invariant between ticks. The framework now states that as the
-hypothesis of its soundness claim (`gps/stability.py`, Section 3.3 of the paper) and counts the
+hypothesis of its soundness claim (`gps/stability.py`, the paper's Remark on stability) and counts the
 two failures separately, so a breach is attributed to the gate or to the frame rather than to
 both. `analysis.invariant_terms` still reports environment-mutable terms in three domains; they
 are safe only because each invariant is one-sided in the direction the environment moves the
