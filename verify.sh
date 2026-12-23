@@ -75,7 +75,14 @@ count_of() {
 echo "== framework =="
 if [ "$have_framework" = 1 ]; then
     framework_out=$(cd "$FRAMEWORK" && python3 -m pytest tests -q 2>&1 | tail -1)
-    check "tests passed" 257 "$(echo "$framework_out" | count_of '[0-9]+ passed')"
+    fw_defined=$(cat "$FRAMEWORK"/tests/*.py | grep -c '^def test_')
+    fw_passed=$(echo "$framework_out" | count_of '[0-9]+ passed')
+    if [ "$fw_passed" -lt "$fw_defined" ]; then
+        printf '  %-38s %s   EXPECTED >= %s\n' "tests: none uncollected" "$fw_passed" "$fw_defined"
+        failures=$((failures + 1))
+    else
+        printf '  %-38s %s (>= %s defined)\n' "tests: none uncollected" "$fw_passed" "$fw_defined"
+    fi
     check "tests failed" 0 "$(echo "$framework_out" | count_of '[0-9]+ failed' || echo 0)"
 else
     printf '  %-38s %s\n' "framework tests" "skipped (no checkout at $FRAMEWORK)"
@@ -86,7 +93,13 @@ experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
 exp_passed=$(echo "$experiments_out" | count_of '[0-9]+ passed')
 exp_skipped=$(echo "$experiments_out" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+')
 exp_skipped=${exp_skipped:-0}
-check "tests accounted for" 234 "$((exp_passed + exp_skipped))"
+exp_defined=$(cat tests/*.py | grep -c '^def test_')
+if [ "$((exp_passed + exp_skipped))" -lt "$exp_defined" ]; then
+    printf '  %-38s %s   EXPECTED >= %s\n' "tests accounted for" "$((exp_passed + exp_skipped))" "$exp_defined"
+    failures=$((failures + 1))
+else
+    printf '  %-38s %s (>= %s defined)\n' "tests accounted for" "$((exp_passed + exp_skipped))" "$exp_defined"
+fi
 check "tests failed" 0 "$(echo "$experiments_out" | count_of '[0-9]+ failed' || echo 0)"
 
 echo "== benchmarks =="
@@ -262,10 +275,16 @@ done
 have_paper=0
 [ -f "$tex" ] && [ -n "$pdf" ] && have_paper=1
 if [ "$have_paper" = 1 ]; then
-    check "pages" 10 "$(pdf_pages "$pdf")"
-    version=$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" \
-        | head -1 | grep -oE '[0-9]+\.[0-9]+')
-    check "paper: version" 3.24 "$version"
+    # The version is declared once, in pyproject.toml, and every other site derives from it; a
+    # literal here would be one more place to edit per release and the easiest to forget. The page
+    # count is printed rather than pinned: a pin guards against a truncated build, and the final
+    # reference entry is missing from a truncated build and present in every complete one.
+    version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\..*/\1/p' "$FRAMEWORK/pyproject.toml" | head -1)
+    check "paper: version" "$version" \
+        "$(grep -oE 'Version [0-9]+\.[0-9]+' "$tex" | head -1 | grep -oE '[0-9]+\.[0-9]+')"
+    check "paper: complete" "present" \
+        "$(pdf_text "$pdf" | grep -qi 'An Introduction to Cybernetics' && echo present || echo absent)"
+    printf '  %-38s %s\n' "pages (information)" "$(pdf_pages "$pdf")"
     check "readme: framework" "$version" \
         "$(grep -oE 'v[0-9]+\.[0-9]+' "$FRAMEWORK/README.md" | head -1 | tr -d 'v')"
     check "readme: experiments" "$version" \
