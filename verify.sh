@@ -253,6 +253,16 @@ check "http: adjudicated" 9 "$(echo "$http_out" | count_of 'adjudicated +[0-9]+'
 check "http: conditions" 23 "$(echo "$http_out" | count_of 'conditions +[0-9]+')"
 check "http: exclusions" 17 "$(echo "$http_out" | count_of 'exclusions +[0-9]+')"
 
+echo "== anchor =="
+anchor_out=$(python3 benchmarks/anchor_check.py 2>&1)
+anchor_of() { echo "$anchor_out" | awk -v k="anchor: $1" '$1" "$2 == k {print $NF}'; }
+check "anchor: decisions" 400 "$(anchor_of decisions)"
+check "anchor: moved" 37 "$(anchor_of moved)"
+check "anchor: refused" 37 "$(anchor_of refused)"
+check "anchor: stale commits" 0 "$(anchor_of stale)"
+check "anchor: false refusals" 0 "$(anchor_of false)"
+check "anchor: control admitted" 400 "$(anchor_of control)"
+
 echo "== paper figures =="
 # verify_paper.py reads the .tex and compares every printed figure with the code, including
 # the routing table. The full run includes the 640-run ablation and takes about eight minutes,

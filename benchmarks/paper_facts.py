@@ -32,6 +32,8 @@ PINS = HERE.parent / "verify.sh"
 FACTS: dict[str, str] = {
     "rtb: log records (paper prints 2,000)": "RtbRecords",
     "rtb: tamper position (paper prints 1,000)": "RtbTamperAt",
+    "anchor: decisions": "AnchorDecisions",
+    "anchor: moved": "AnchorMoved",
 }
 
 
