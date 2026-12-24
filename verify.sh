@@ -84,6 +84,24 @@ else
     printf '  %-38s %s\n' "framework tests" "skipped (no checkout at $FRAMEWORK)"
 fi
 
+echo "== formal =="
+# The Lean skeleton is not part of the paper's counts, so it is checked separately and cheaply:
+# no sorries, the statements the paper has, and a build whenever the toolchain is present. CI has
+# no lake, so the build line says so instead of passing quietly.
+if [ "$have_framework" = 1 ] && [ -d "$FRAMEWORK/formal" ]; then
+    check "formal: sorries" 0 "$(cat "$FRAMEWORK"/formal/Gps/*.lean | grep -c 'sorry')"
+    check "formal: statements" 10 \
+        "$(cat "$FRAMEWORK"/formal/Gps/Theorems.lean | grep -cE '^theorem ')"
+    if command -v lake > /dev/null 2>&1; then
+        check "formal: lean build" 1 \
+            "$(cd "$FRAMEWORK/formal" && lake build 2>&1 | grep -c 'Build completed successfully')"
+    else
+        printf '  %-38s %s\n' "formal: lean build" "not checked, no lake on PATH"
+    fi
+else
+    printf '  %-38s %s\n' "formal" "skipped (no framework checkout)"
+fi
+
 echo "== experiments =="
 experiments_out=$(python3 -m pytest -q 2>&1 | tail -2)
 exp_passed=$(echo "$experiments_out" | count_of '[0-9]+ passed')
@@ -188,6 +206,17 @@ check "errno audit: constants audited" 133 \
     "$(echo "$audit" | count_of '[0-9]+ of [0-9]+ constants')"
 check "errno audit: unexplained disagreements" 0 \
     "$(echo "$audit" | count_of '[0-9]+ unexplained disagreements')"
+
+echo "== time =="
+# A clock measures age; a commitment judges it. Both forms below hold the measurement fixed and
+# move only the commitment, so a verdict that flips cannot have been read off the clock. This is
+# the paper's claim about C1 in the form the author first noticed in his own decisions.
+timeattr=$(python3 benchmarks/time_attribution.py 2>&1)
+check "time: ages judged differently" 4 \
+    "$(echo "$timeattr" | count_of '[0-9]+ of [0-9]+ ages judged differently')"
+check "time: long acts refused" 3 "$(echo "$timeattr" | count_of '[0-9]+ long acts refused')"
+check "time: short acts admitted" 6 "$(echo "$timeattr" | count_of '[0-9]+ short acts admitted')"
+check "time: clock held fixed" 1 "$(echo "$timeattr" | grep -c 'only the commitment moved')"
 
 echo "== frame shift =="
 fs=$(python3 benchmarks/frame_shift.py 2>&1)
