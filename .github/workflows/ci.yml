@@ -58,5 +58,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ./gated-predicate-spaces -e "./gps-experiments[test,pdf]"
       - name: Every number the paper prints
-        run: FRAMEWORK=../gated-predicate-spaces ./verify.sh
+        # A partial run also exits 0, and only its last line differs, so a checkout that stopped
+        # resolving would leave this job green while skipping the framework suite. The line is
+        # asserted instead: green here means every check ran and every count matched.
+        run: |
+          set -o pipefail
+          FRAMEWORK=../gated-predicate-spaces ./verify.sh | tee /tmp/verify.log
+          grep -q "all counts match the paper" /tmp/verify.log
         working-directory: gps-experiments
