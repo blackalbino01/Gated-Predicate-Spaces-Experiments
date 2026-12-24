@@ -122,6 +122,24 @@ check "errno map: no retired vocabulary" 0 \
 check "errno: under a condition" 104 \
     "$(python3 -c "import analysis.errno_map as m; print(sum(len(v) for k, v in m.BUCKETS.items() if k.startswith('C')))")"
 
+# The third vocabulary, audited by the framework's one command rather than by a copy of the
+# auditor. The table lives in benchmarks/vocabulary_eai.py; vocabulary/eai.json is generated from
+# it, and the test fails if the two drift, so the audit is of the table and not of a transcript.
+experiments_root=$(pwd)
+eai=$(cd "$FRAMEWORK" && python3 -m gps vocabulary "$experiments_root/vocabulary/eai.json" 2>&1)
+check "eai: entries" 12 "$(echo "$eai" | sed -n 's/^\([0-9]\+\) entries$/\1/p')"
+check "eai: residue" 0 "$(echo "$eai" | awk '$1 == "residue" {print $2}')"
+check "eai: adjudicated" 7 "$(echo "$eai" | awk '$1 == "adjudicated" {print $2}')"
+check "eai: partition holds" yes "$(echo "$eai" | grep -q 'partition holds' && echo yes || echo no)"
+# Every bucket count the paper prints for this vocabulary, from the table that produces them.
+eai_report=$(python3 benchmarks/vocabulary_eai.py 2>&1)
+check "eai: C3" 8 "$(echo "$eai_report" | awk '$1 == "C3" {print $2; exit}')"
+check "eai: C2" 1 "$(echo "$eai_report" | awk '$1 == "C2" {print $2; exit}')"
+check "eai: precondition" 1 "$(echo "$eai_report" | awk '$1 == "PRECONDITION" {print $2; exit}')"
+check "eai: substrate" 2 "$(echo "$eai_report" | awk '$1 == "WORLD_FAULT" {print $2; exit}')"
+check "eai: C3 under adjudications" "2-8" \
+    "$(echo "$eai_report" | awk '/under the adjudications/ && $1 == "C3" {print $2}')"
+
 echo "== benchmarks =="
 hunt=$(python3 benchmarks/false_positive_hunt.py 2>&1)
 check "false positives: probes" 1050 "$(echo "$hunt" | count_of '[0-9]+ boundary probes')"

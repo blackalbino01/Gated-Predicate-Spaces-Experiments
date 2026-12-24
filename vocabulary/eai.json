@@ -1,0 +1,88 @@
+[
+  {
+    "code": "EAI_ADDRFAMILY",
+    "bucket": "C3",
+    "reason": "no address of the requested family for this name, as EAFNOSUPPORT",
+    "also": [
+      "precondition"
+    ]
+  },
+  {
+    "code": "EAI_AGAIN",
+    "bucket": "C2",
+    "reason": "the resolver cannot serve at the rate asked; retry, as EAGAIN",
+    "also": [
+      "C4"
+    ]
+  },
+  {
+    "code": "EAI_BADFLAGS",
+    "bucket": "precondition",
+    "reason": "ai_flags malformed; no proposal can be formed, as EINVAL",
+    "also": []
+  },
+  {
+    "code": "EAI_FAIL",
+    "bucket": "substrate",
+    "reason": "non-recoverable resolver failure; the substrate faulted",
+    "also": []
+  },
+  {
+    "code": "EAI_FAMILY",
+    "bucket": "C3",
+    "reason": "ai_family unsupported for this name, as EAFNOSUPPORT",
+    "also": [
+      "precondition"
+    ]
+  },
+  {
+    "code": "EAI_MEMORY",
+    "bucket": "C3",
+    "reason": "allocating the answer failed; obligation exceeds capacity, as ENOMEM",
+    "also": [
+      "substrate"
+    ]
+  },
+  {
+    "code": "EAI_NODATA",
+    "bucket": "C3",
+    "reason": "the name has no address records; absent target, as ENODATA",
+    "also": []
+  },
+  {
+    "code": "EAI_NONAME",
+    "bucket": "C3",
+    "reason": "name or service unknown; absent target, as ENOENT",
+    "also": []
+  },
+  {
+    "code": "EAI_OVERFLOW",
+    "bucket": "C3",
+    "reason": "the caller's answer buffer is too small; a bound, as EOVERFLOW",
+    "also": [
+      "precondition"
+    ]
+  },
+  {
+    "code": "EAI_SERVICE",
+    "bucket": "C3",
+    "reason": "service unsupported for this socket type, as EPROTONOSUPPORT",
+    "also": [
+      "precondition"
+    ]
+  },
+  {
+    "code": "EAI_SOCKTYPE",
+    "bucket": "C3",
+    "reason": "socket type unsupported, as ESOCKTNOSUPPORT",
+    "also": [
+      "precondition"
+    ]
+  },
+  {
+    "code": "EAI_SYSTEM",
+    "bucket": "substrate",
+    "reason": "the resolver deferred to errno; the substrate reported it",
+    "also": []
+  }
+]
