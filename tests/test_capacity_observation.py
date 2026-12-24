@@ -98,7 +98,10 @@ import pytest
 
 from gps.observation import Observation, Outcome, check
 
-ROOT = Path(__file__).resolve().parents[2] / "gated-predicate-spaces"
+# The identity under test is about the filesystem that holds the repository, not about any
+# particular sibling directory: the published repository has no sibling, and pointing at one made
+# these three tests fail wherever the code is not checked out inside the monorepo.
+ROOT = Path(__file__).resolve().parents[1]
 
 CAPACITY_SCHEMA = {"total": "Int", "used": "Int", "free": "Int", "reserved": "Int"}
 CAPACITY = {
