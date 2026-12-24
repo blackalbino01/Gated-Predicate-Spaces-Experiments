@@ -90,8 +90,8 @@ echo "== formal =="
 # no lake, so the build line says so instead of passing quietly.
 if [ "$have_framework" = 1 ] && [ -d "$FRAMEWORK/formal" ]; then
     check "formal: sorries" 0 "$(cat "$FRAMEWORK"/formal/Gps/*.lean | grep -c 'sorry')"
-    check "formal: statements" 10 \
-        "$(cat "$FRAMEWORK"/formal/Gps/Theorems.lean | grep -cE '^theorem ')"
+    check "formal: statements" 18 \
+        "$(cat "$FRAMEWORK"/formal/Gps/*.lean | grep -cE '^theorem ')"
     if command -v lake > /dev/null 2>&1; then
         check "formal: lean build" 1 \
             "$(cd "$FRAMEWORK/formal" && lake build 2>&1 | grep -c 'Build completed successfully')"
