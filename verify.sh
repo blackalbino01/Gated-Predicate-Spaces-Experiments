@@ -197,6 +197,8 @@ check "frame shift: errors attributed" 179 "$(echo "$fs" | grep 'errors attribut
 check "frame shift: window misattributed" 148 "$(echo "$fs" | count_of 'misattributes [0-9]+')"
 check "frame shift: seeds" 20 "$(echo "$fs" | count_of 'attribution: [0-9]+ seeds')"
 check "frame shift: digest collisions" 3 "$(echo "$fs" | count_of 'last commit\): [0-9]+')"
+check "frame shift: digest total" 337 "$(echo "$fs" | grep 'digest total' | count_of 'digest total: [0-9]+')"
+check "frame shift: traces" 340 "$(echo "$fs" | grep 'digest total' | count_of 'of [0-9]+ correctly')"
 check "frame shift: scheduler epoch" 367 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'epoch [0-9]+')"
 check "frame shift: scheduler digest" 225 "$(echo "$fs" | grep 'scheduler   epoch' | count_of 'digest [0-9]+')"
 check "frame shift: agent moves min" 37 "$(echo "$fs" | count_of 'seed: [0-9]+')"

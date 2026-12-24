@@ -292,6 +292,8 @@ def report() -> str:
         f"  window rule misattributes {window['fp']:.0f} errors as shifts",
         f"  digest collisions (frame returned to a value it held at the last commit): "
         f"{digest['fn']:.0f}",
+        f"  digest total: {digest['tp'] + digest['tn']:.0f} of "
+        f"{digest['tp'] + digest['fn'] + digest['tn'] + digest['fp']:.0f} correctly attributed",
     ]
     moves = adapters()
     sched_e, sched_d = sum(moves["scheduler.epoch"]), sum(moves["scheduler.digest"])
