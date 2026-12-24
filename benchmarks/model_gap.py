@@ -119,7 +119,7 @@ def _permission_traversal(work: Path) -> tuple[str, str]:
     inner = work / "inner"
     inner.mkdir()
     target = inner / "f.txt"
-    target.write_text("x")
+    target.write_text("x", encoding="utf-8")
     os.chmod(target, 0o777)
     os.chmod(inner, 0o000)
     try:
@@ -134,10 +134,10 @@ def _make_missing_prerequisite(work: Path) -> tuple[str, str]:
     """A target with a prerequisite that does not exist: nothing is newer, nothing is buildable."""
     project = work / "project"
     project.mkdir()
-    (project / "out.txt").write_text("built")
+    (project / "out.txt").write_text("built", encoding="utf-8")
     (project / "Makefile").write_text(
         "out.txt: missing.txt\n\t@echo rebuilt > out.txt\n"
-    )
+    , encoding="utf-8")
     run = subprocess.run(
         ["make", "-C", str(project)], capture_output=True, text=True, check=False
     )

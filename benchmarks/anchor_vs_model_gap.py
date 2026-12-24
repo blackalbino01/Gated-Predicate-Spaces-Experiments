@@ -54,7 +54,7 @@ def _permission_modes(work: Path) -> dict[str, int]:
     directory = work / "d"
     directory.mkdir(exist_ok=True)
     entry = directory / "f"
-    entry.write_text("x")
+    entry.write_text("x", encoding="utf-8")
     entry.chmod(0o777)
     # Stat before the directory loses traversal: afterwards the file cannot be reached, which is
     # the case under test rather than a setup problem.
@@ -80,8 +80,8 @@ def _permission_system_reads(work: Path) -> dict[str, int]:
 def _make_reads(work: Path) -> dict[str, int]:
     """What the model reads: the target's prerequisite list, which is empty."""
     makefile = work / "Makefile"
-    makefile.write_text("all: out\n\nout:\n\ttouch out\n")
-    rules = [line for line in makefile.read_text().splitlines() if line.startswith("out:")]
+    makefile.write_text("all: out\n\nout:\n\ttouch out\n", encoding="utf-8")
+    rules = [line for line in makefile.read_text(encoding="utf-8").splitlines() if line.startswith("out:")]
     prereqs = rules[0].split(":", 1)[1].split() if rules else []
     return {"target_prerequisites": len(prereqs)}
 
@@ -98,7 +98,7 @@ def control() -> bool:
     """A world that moves between the read and the commit. The anchor must see it."""
     with tempfile.TemporaryDirectory() as tmp:
         entry = Path(tmp) / "f"
-        entry.write_text("x")
+        entry.write_text("x", encoding="utf-8")
         entry.chmod(0o644)
         anchor = SnapshotAnchor.of(Observation(at=0, values={"file_mode": entry.stat().st_mode & 0o777}))
         entry.chmod(0o600)

@@ -42,7 +42,7 @@ FACTS: dict[str, str] = {
 
 
 def pins(path: Path = PINS) -> dict[str, str]:
-    found = dict(re.findall(r'(?m)^check "([^"]+)" (\S+) ', path.read_text()))
+    found = dict(re.findall(r'(?m)^check "([^"]+)" (\S+) ', path.read_text(encoding="utf-8")))
     missing = [label for label in FACTS if label not in found]
     if missing:
         raise SystemExit(f"pin labels named in FACTS do not exist in {path.name}: {missing}")
@@ -103,7 +103,7 @@ def check_paper(tex: Path, path: Path = PINS) -> int:
     the paper printed whatever it liked. A benchmark that moves now leaves the paper stating a
     number nothing produces, and this reports it by name.
     """
-    body = _normalise(tex.read_text())
+    body = _normalise(tex.read_text(encoding="utf-8"))
     missing = []
     for label, value in pins(path).items():
         if label in NOT_IN_PAPER or label in FACTS:
@@ -125,10 +125,10 @@ def main(argv: list[str] | None = None) -> int:
     text = render()
 
     if args.write:
-        args.write.write_text(text)
+        args.write.write_text(text, encoding="utf-8")
         print(f"wrote {args.write} ({len(FACTS)} facts)")
     if args.check:
-        current = args.check.read_text() if args.check.exists() else ""
+        current = args.check.read_text(encoding="utf-8") if args.check.exists() else ""
         if current != text:
             print(f"STALE: {args.check} does not match the pins; "
                   f"run python3 benchmarks/paper_facts.py --write {args.check}", file=sys.stderr)

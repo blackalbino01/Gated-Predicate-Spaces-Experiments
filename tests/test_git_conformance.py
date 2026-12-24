@@ -87,16 +87,16 @@ def repo(tmp_path):
     r = tmp_path / "repo"
     r.mkdir()
     assert git(r, "init", "-q", "-b", "main").returncode == 0
-    (r / "f.txt").write_text(BASE)
+    (r / "f.txt").write_text(BASE, encoding="utf-8")
     git(r, "add", "f.txt")
     git(r, "commit", "-qm", "base")
     return r
 
 
 def edit(r, line: int, text: str) -> None:
-    lines = (r / "f.txt").read_text().splitlines()
+    lines = (r / "f.txt").read_text(encoding="utf-8").splitlines()
     lines[line] = text
-    (r / "f.txt").write_text("\n".join(lines) + "\n")
+    (r / "f.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def commit_on(r, branch: str, line: int, text: str) -> None:
@@ -157,7 +157,7 @@ def test_abort_restores_the_tree_exactly(tmp_path):
 
     assert git(r, "rev-parse", "HEAD").stdout.strip() == head_before
     assert git(r, "write-tree").stdout.strip() == tree_before
-    assert (r / "f.txt").read_text() == BASE.replace("b", "ours1")
+    assert (r / "f.txt").read_text(encoding="utf-8") == BASE.replace("b", "ours1")
 
 
 def test_abort_leaves_nothing_staged(tmp_path):

@@ -58,7 +58,7 @@ def hunt_permissions(tmp: Path, gate_fn=None) -> tuple[int, list[tuple[str, str,
     probes = 0
     misses = []
     path = tmp / "perm_target"
-    path.write_text("payload\n")
+    path.write_text("payload\n", encoding="utf-8")
     for mode in range(0o1000):
         os.chmod(path, mode)
         for write in (True, False):

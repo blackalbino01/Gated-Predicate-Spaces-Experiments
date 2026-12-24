@@ -85,7 +85,7 @@ def _expect(action: Callable[[], object]) -> int | None:
 # ----------------------------------------------------------------- path and name (C3)
 def _write_readonly(tmp: Path) -> int | None:
     path = tmp / "readonly"
-    path.write_text("x")
+    path.write_text("x", encoding="utf-8")
     os.chmod(path, stat.S_IRUSR)
     return _expect(lambda: open(path, "w", encoding="utf-8"))
 
@@ -101,14 +101,14 @@ def _open_dir_for_write(tmp: Path) -> int | None:
 
 
 def _not_a_directory(tmp: Path) -> int | None:
-    (tmp / "plain").write_text("x")
+    (tmp / "plain").write_text("x", encoding="utf-8")
     return _expect(lambda: open(tmp / "plain" / "below", "w", encoding="utf-8"))
 
 
 def _remove_nonempty(tmp: Path) -> int | None:
     directory = tmp / "full"
     directory.mkdir()
-    (directory / "child").write_text("x")
+    (directory / "child").write_text("x", encoding="utf-8")
     return _expect(lambda: os.rmdir(directory))
 
 
@@ -123,7 +123,7 @@ def _name_too_long(tmp: Path) -> int | None:
 
 def _cross_device(tmp: Path) -> int | None:
     source = Path("/dev/shm") / f"exdev_{os.getpid()}"
-    source.write_text("x")
+    source.write_text("x", encoding="utf-8")
     try:
         return _expect(lambda: os.rename(source, tmp / "moved"))
     finally:
@@ -405,7 +405,7 @@ def _interrupted(tmp: Path) -> int | None:
 # ----------------------------------------------------------------- malformed request
 def _bad_seek(tmp: Path) -> int | None:
     target = tmp / "seekable"
-    target.write_text("payload")
+    target.write_text("payload", encoding="utf-8")
 
     def seek() -> None:
         with open(target, "rb") as handle:
@@ -458,7 +458,7 @@ def _no_destination(tmp: Path) -> int | None:
 
 def _not_executable_format(tmp: Path) -> int | None:
     script = tmp / "plain"
-    script.write_text("just text, no shebang\n")
+    script.write_text("just text, no shebang\n", encoding="utf-8")
     script.chmod(0o755)
     run = subprocess.run(
         [sys.executable, "-c",
@@ -480,7 +480,7 @@ def _out_of_memory(tmp: Path) -> int | None:
 
 def _no_data(tmp: Path) -> int | None:
     target = tmp / "attributed"
-    target.write_text("x")
+    target.write_text("x", encoding="utf-8")
     return _expect(lambda: os.getxattr(target, "user.absent"))
 
 
@@ -501,7 +501,7 @@ def _too_many_links(tmp: Path) -> int | None:
     directory = tmp / "links"
     directory.mkdir()
     source = directory / "one"
-    source.write_text("x")
+    source.write_text("x", encoding="utf-8")
 
     def link_many() -> None:
         for index in range(70_000):
@@ -576,7 +576,7 @@ def _not_implemented(tmp: Path) -> int | None:
 
 def _lock_deadlock(tmp: Path) -> int | None:
     target = tmp / "contended"
-    target.write_text("x")
+    target.write_text("x", encoding="utf-8")
     child = subprocess.Popen(
         [sys.executable, "-c",
          "import fcntl, sys, time\n"
@@ -589,7 +589,7 @@ def _lock_deadlock(tmp: Path) -> int | None:
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
     )
     child.stdout.readline()
-    handle = open(target, "r+")
+    handle = open(target, "r+", encoding="utf-8")
     fcntl.lockf(handle, fcntl.LOCK_EX, 1, 1)
     try:
         child.stdin.write("go\n")

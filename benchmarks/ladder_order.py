@@ -183,7 +183,7 @@ def main() -> int:
 
     if args.json:
         args.json.write_text(json.dumps({"ticks": args.ticks, "seed": args.seed,
-                                        "published": published, "rows": rows}, indent=2) + "\n")
+                                        "published": published, "rows": rows}, indent=2) + "\n", encoding="utf-8")
         print(f"\nwrote {args.json}")
     return 0
 

@@ -74,7 +74,7 @@ def main() -> int:
     print(f"domain-runs that breach: {total} of {len(rows) * len(seeds)}")
 
     if args.json:
-        args.json.write_text(json.dumps({"seeds": seeds, "rows": rows}, indent=2) + "\n")
+        args.json.write_text(json.dumps({"seeds": seeds, "rows": rows}, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {args.json}")
     return 0
 

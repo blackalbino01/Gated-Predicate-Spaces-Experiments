@@ -23,13 +23,13 @@ def _registered_modules() -> set[str]:
     for path in sorted(TESTS.glob("test_*.py")):
         if path.name == Path(__file__).name:
             continue
-        if "PREREGISTRATION" in path.read_text():
+        if "PREREGISTRATION" in path.read_text(encoding="utf-8"):
             found.add(str(path.relative_to(ROOT)))
     return found
 
 
 def _test_names(module: str) -> set[str]:
-    tree = ast.parse((ROOT / module).read_text())
+    tree = ast.parse((ROOT / module).read_text(encoding="utf-8"))
     return {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
 
 

@@ -106,7 +106,7 @@ def test_a_cycle_is_dropped_by_make_and_refused_by_the_gate():
     """P3: predicted divergence. make warns and continues; the gate refuses."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "Makefile").write_text("a: b\n\t@echo a\nb: a\n\t@echo b\n")
+        (root / "Makefile").write_text("a: b\n\t@echo a\nb: a\n\t@echo b\n", encoding="utf-8")
         run = subprocess.run(["make"], cwd=root, capture_output=True, text=True, check=False)
 
         assert run.returncode == 0, "make is expected to continue past a cycle"
@@ -120,6 +120,6 @@ def test_a_phony_target_has_no_artifact_to_be_stale():
     """P4: phony targets are always out of date and outside the artifact domain."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "Makefile").write_text(".PHONY: all\nall:\n\t@echo run\n")
+        (root / "Makefile").write_text(".PHONY: all\nall:\n\t@echo run\n", encoding="utf-8")
         assert not make_says_current(root)
         assert not (root / "all").exists(), "a phony target leaves no artifact to judge"

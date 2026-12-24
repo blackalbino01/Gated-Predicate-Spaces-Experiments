@@ -71,9 +71,9 @@ def gate_says_current(target_offset: int, source_offset: int) -> bool:
 
 
 def build_project(root: Path) -> None:
-    (root / "Makefile").write_text("out.txt: in.txt\n\tcp in.txt out.txt\n")
-    (root / "in.txt").write_text("payload\n")
-    (root / "out.txt").write_text("payload\n")
+    (root / "Makefile").write_text("out.txt: in.txt\n\tcp in.txt out.txt\n", encoding="utf-8")
+    (root / "in.txt").write_text("payload\n", encoding="utf-8")
+    (root / "out.txt").write_text("payload\n", encoding="utf-8")
 
 
 def set_mtime(path: Path, offset: int) -> None:
