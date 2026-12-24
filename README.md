@@ -146,7 +146,7 @@ pip install -e ../gated-predicate-spaces -e ".[test,pdf]"   # z3, pydantic, pyte
 
 `verify.sh` exits non-zero when a count moves, so a stale claim fails rather than waiting to
 be noticed. It checks the framework suite, this suite, every benchmark, every claim in the
-paper's status table, and the paper's figures against the code — including the 640-run ablation,
+paper's status table, and the paper's figures against the code, including the 640-run ablation,
 which is why a full run takes about a quarter of an hour. `VERIFY_QUICK=1 ./verify.sh` skips the
 ablation and the two long sweeps when you are iterating rather than checking.
 
@@ -177,8 +177,8 @@ remount a filesystem. Without it they skip, and the suite reports which.
 - **The audit checks consistency, not uniqueness.** It shows that every constant is
   classified with a stated reason and that the capacity family matches how the kernel
   describes it. It does not show that each bucket is the only reading its constants admit.
-- **The choice of oracles is ours.** The systems are not ours — the kernel, make, sqlite and
-  z3 decide for themselves — but selecting them is a judgement, and a system nobody chose
+- **The choice of oracles is ours.** The systems are not ours (the kernel, make, sqlite and
+  z3 decide for themselves), but selecting them is a judgement, and a system nobody chose
   might decide differently.
 - **The ladder result is one metric.** The admitted count, climbed on seeds 1--3 and tested on 6--10.
   The ordering is measured under that metric; a different price metric was not swept.
