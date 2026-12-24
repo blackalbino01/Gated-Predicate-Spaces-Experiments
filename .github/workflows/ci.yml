@@ -35,8 +35,12 @@ jobs:
         working-directory: gps-experiments
 
   verify:
-    # The full check takes about a quarter of an hour, so it runs weekly and on demand.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # The full check takes about a quarter of an hour, so it does not run per pull request.
+    # It runs on every push to main, weekly, and on demand: main is what a reader downloads,
+    # and the figures this job alone checks are the ones that move without anyone noticing.
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
