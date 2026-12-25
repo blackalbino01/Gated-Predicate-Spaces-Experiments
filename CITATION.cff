@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use the evidence in this repository, please cite it as below."
+type: software
+title: "Gated Predicate Spaces: evidence, oracles and the gate"
+abstract: >-
+  Evidence for the Gated Predicate Spaces specification: the oracles the gate is tested
+  against, the pre-registrations, the exhaustiveness checks, and the numbers the paper
+  prints. Contains the failure-vocabulary maps (133 POSIX constants, 40 HTTP codes, 12
+  resolver codes) and the one command that audits any vocabulary against the eight
+  categories.
+authors:
+  - family-names: Auwal
+    given-names: Hussaini Muhammad
+version: 3.33.0
+date-released: "2026-12-16"
+license: MIT
+repository-code: "https://github.com/blackalbino01/Gated-Predicate-Spaces-Experiments"
+doi: 10.5281/zenodo.25619184
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25619185
+    description: "Version 3.33.0"
+keywords:
+  - gated predicate spaces
+  - failure taxonomy
+  - errno
+  - reproducibility
